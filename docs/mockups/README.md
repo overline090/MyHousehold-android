@@ -14,6 +14,15 @@ débordement : une maquette qui déborde ment sur ce qu'elle promet. Il mesure l
 conteneur défilant, pas la page — `body` est en `overflow: hidden`, et une maquette
 coupée passerait sinon pour correcte.
 
+**Le style C6** — celui du site, validé — est dans [`c6/`](c6/) : accueil, tâches,
+stock, fiche d'un article, entrée et sortie, volet, en clair et en sombre. Elles font
+foi pour l'apparence ; les maquettes ci-dessous restent la référence de ce que chaque
+écran permet.
+
+```bash
+python3 docs/mockups/c6/generer.py && node docs/mockups/c6/rendre.js
+```
+
 | Fichier | Écran |
 |---|---|
 | `1-accueil.html` | L'accueil : ce qui est en retard, mes tâches du jour, les rendez-vous de la semaine |

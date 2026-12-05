@@ -32,6 +32,18 @@ modifient que depuis l'interface web du serveur. L'app les **affiche** et n'offr
 aucun écran pour les changer : pas de bouton grisé, pas d'option cachée, une phrase
 qui dit où cela se fait.
 
+> Le même style que le site.
+
+L'app suit le style C6 du site (maquettes `docs/mockups/c6/`, en clair et en sombre) :
+une **barre du haut vert foncé** (☰, le foyer, sa propre pastille) qui passe sous la
+barre d'état ; un **volet** du même vert (le foyer, les rubriques, puis Réglages,
+À propos et son compte) ; des **onglets du bas** clairs, l'actif souligné. Chaque écran
+principal a un **en-tête** : le titre en grand, ses boutons carrés, et un seul « + »
+plein, toujours le dernier — pas de bouton flottant. Les listes sont **à plat**, un trait
+entre les lignes ; une ligne qui demande d'agir prend un fond teinté et une barre à
+gauche : **rouge** (en retard, à racheter, périmé), **ambre** (bientôt). Les angles
+font 4 à 8 dp : pas de pilules.
+
 ---
 
 ## 1. Première ouverture
@@ -354,36 +366,46 @@ titulaire n'est plus joignable. Le reste de l'administration est au navigateur.
 
 ## 9. Stock *(plugin Gestion de stock)*
 
-Maquettes : `30-stock.html`, `31-stock-sortie.html`, `40-stock-groupes.html`,
-`41-stock-retrait.html`.
+Maquettes : `c6/3-stock-*.html`, `c6/4-fiche-*.html`, `c6/5-entree-clair.html`,
+`c6/5-sortie-sombre.html` ; `31-stock-sortie.html`, `40-stock-groupes.html`.
 
 Présent dans le volet seulement si le plugin est activé : par le téléphone lui-même
 tant qu'il est seul (Réglages › Plugins), par le serveur une fois lié (Administration ›
 Plugins, sur la page web).
 
-- **Les tableaux** en puces (garde-manger, salle de bain…) ; « + Tableau » en crée un,
-  un appui long en modifie un (nom, icône, couleur) ou le supprime avec ses articles.
-- **Les filtres** Tout, À racheter (sous le minimum), Bientôt périmé (à 15 jours).
-- **Les groupes d'un tableau** (la pharmacie : groupe A, groupe B…) : la liste se
-  range par groupe, puis « Sans groupe ». La puce « Groupes » les crée, renomme, colore,
-  ordonne et supprime ; supprimer un groupe garde ses articles.
-- **Chaque article** : son icône, son nom, sa péremption en clair (« Périme dans 9
-  jours ») ou son détail, sa quantité avec le minimum dessous, et **« Entrée »** et
-  **« Sortie »**. Chaque entrée et chaque sortie se déclare : une quantité (au moins 1,
-  jamais plus que le stock pour une sortie), tapée ou ajustée par − et + dans le champ,
-  et une raison facultative (courses, pour qui, pourquoi). Pas de « + / − » qui change le
-  stock en douce. Une carte qui demande d'agir prend la couleur de son état : rouge à
-  racheter ou périmée, ambre bientôt périmée. Un appui ouvre sa fiche : nom, icône,
-  tableau, groupe, le stock avec Entrée et Sortie (la quantité ne se tape qu'à la
-  création), minimum, péremption, lien pour racheter, détail, et les dernières entrées
-  et sorties avec leurs raisons.
+- **L'en-tête** porte le tableau choisi (sa vignette et son nom), le scan (si « Sortie
+  en scannant » est activé), « ⋮ » (Déclarer une sortie, Modifier le tableau, Groupes du
+  tableau) et le « + » d'un nouvel article.
+- **Les tableaux** en onglets qui défilent (garde-manger, salle de bain…) ; « + Tableau »
+  en crée un, un appui long en modifie un (nom, icône, couleur) ou le supprime avec ses
+  articles.
+- **Trois compteurs qui filtrent** : les articles, ceux à racheter (sous le minimum),
+  ceux bientôt périmés (à 15 jours). Un appui sur le compteur actif revient à tout.
+- **Les groupes d'un tableau** (la pharmacie : groupe A, groupe B…) : la liste se range
+  par groupe, chacun sous une barre de sa couleur, puis « Sans groupe ». « Groupes du
+  tableau » les crée, renomme, colore, ordonne et supprime ; supprimer un groupe garde
+  ses articles.
+- **Chaque ligne** : la vignette, le nom, la première ligne du détail, l'état (« À
+  racheter », « Périme dans 12 jours ») ou la péremption en clair ; dessous, la quantité
+  avec son minimum, et trois boutons : **Entrée**, **Sortie**, la corbeille (après
+  confirmation). Chaque entrée et chaque sortie se déclare dans une feuille : une
+  quantité (au moins 1, jamais plus que le stock pour une sortie), tapée ou ajustée par
+  − et + dans le champ, le stock avant et après, et une raison facultative. Pas de « + /
+  − » qui change le stock en douce. La ligne prend la couleur de son état : rouge à
+  racheter ou périmée, ambre bientôt périmée.
+- **La fiche d'un article**, à lire, s'ouvre d'un appui : le stock en grand avec son
+  minimum, « Entrée… » et « Sortie… », la péremption, le code-barres — en chiffres ou
+  dessiné (EAN-13, UPC-A, EAN-8, Code 128), le choix se retient —, le lien pour
+  racheter, le détail et les entrées et sorties avec leurs raisons. Le crayon ouvre la
+  fiche à modifier (nom, image, tableau, groupe, code, minimum, péremption, lien,
+  détail ; la quantité ne se tape qu'à la création), la corbeille supprime.
 - **Les icônes** sont tracées comme sur le web, avec les mêmes dessins.
 - **Code-barres ou QR code** (maquettes `42-stock-scan.html`, `43-stock-scan-camera.html`,
   `44-article-code.html`) : chaque article peut en porter un, saisi ou scanné dans sa
   fiche. Avec « Sortie en scannant » activé (Réglages › Plugins, propre au téléphone),
-  un bouton de scan — juste l'icône — rejoint le « + » du Stock : un code connu ouvre
-  « Sortie » (combien, et une raison) ; un code inconnu se lie à un article existant ou crée
-  un nouvel article qui le porte. Un code ne désigne qu'un article.
+  un code connu ouvre « Sortie » (combien, et une raison) ; un code inconnu se lie à un
+  article existant ou crée un nouvel article qui le porte. Un code ne désigne qu'un
+  article.
 - **L'image d'un tableau ou d'un article** (maquette `39-icone-perso.html`) : aucune,
   une icône de la liste, « Perso » (un emoji ou une à deux lettres, posé sur la
   couleur), ou une image importée de la galerie. Lié à un serveur, l'image importée y
