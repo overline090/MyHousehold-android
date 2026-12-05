@@ -197,7 +197,7 @@ def taches(theme):
 # ── Stock ──────────────────────────────────────────────────────────────
 ARTICLES = [
     ('Douleur et fièvre', '#B91C1C', [
-        ('pilule', '#DB2777', 'Ibuprofène 400', 'Adulte : 1 comprimé toutes les 6 h', 1, 1, 'ambre', 'Dans 12 jours'),
+        ('pilule', '#DB2777', 'Ibuprofène 400', 'Adulte : 1 comprimé toutes les 6 h', 1, 1, 'ambre', 'Périme dans 12 jours'),
         ('pilule', '#B91C1C', 'Paracétamol 1 g', 'Boîte de 8 comprimés', 2, 2, '', 'Mars 2027'),
         ('thermometre', '#475569', 'Thermomètre', 'Piles de rechange dans le tiroir', 1, None, '', ''),
     ]),
@@ -247,12 +247,12 @@ def stock(theme):
             c += f'<div class="art {etat}"><div class="l1">{vig(icn, coul, 40)}<div style="flex:1;min-width:0"><div>{nom}</div>'
             if det:
                 c += f'<div class="sous" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{det}</div>'
+            if etat:
+                c += f'<span class="etq {etat}" style="margin-top:4px">{info}</span>'
+            elif info:
+                c += f'<div class="sous">Périme en {info.lower()}</div>'
             c += '</div></div><div class="l2">'
             c += f'<span class="qte {"rouge" if etat == "rouge" else ""}"><b>{q}</b>{"/ min " + str(mn) if mn is not None else ""}</span>'
-            if etat:
-                c += f'<span class="etq {etat}">{info}</span>'
-            elif info:
-                c += f'<span class="muet" style="font-size:14px;color:var(--encre-douce)">{info}</span>'
             c += (f'<span class="gestes"><span class="g entree">{ic("entree", 18)}</span><span class="g{" off" if q == 0 else ""}">{ic("sortie", 18)}</span>'
                   f'<span class="g poub">{ic("poubelle", 17)}</span></span></div></div>')
     c += '</div>'
