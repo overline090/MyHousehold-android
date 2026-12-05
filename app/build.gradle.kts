@@ -16,8 +16,8 @@ android {
         // de date qu'on utilise sans acrobaties.
         minSdk = 26
         targetSdk = 35
-        versionCode = 10
-        versionName = "0.11.0"
+        versionCode = 11
+        versionName = "0.12.0"
     }
 
     // Une seule clé pour toute la vie de l'app : Android refuse une mise
