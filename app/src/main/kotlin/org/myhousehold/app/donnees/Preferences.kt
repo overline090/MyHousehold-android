@@ -87,6 +87,15 @@ class PreferencesApp(contexte: Context) {
         _retirerEnScannant.value = oui
     }
 
+    private val _codeEnImage = MutableStateFlow(stockage.getBoolean(CLE_CODE_EN_IMAGE, true))
+    /** Sur la fiche d'un article : le code-barres en barres (oui) ou en chiffres. */
+    val codeEnImage: StateFlow<Boolean> = _codeEnImage.asStateFlow()
+
+    fun choisirCodeEnImage(oui: Boolean) {
+        stockage.edit().putBoolean(CLE_CODE_EN_IMAGE, oui).apply()
+        _codeEnImage.value = oui
+    }
+
     // ── Accueil ────────────────────────────────────────────────────────
 
     private val _joursAVenir = MutableStateFlow(stockage.getInt(CLE_JOURS_A_VENIR, 7))
@@ -106,5 +115,6 @@ class PreferencesApp(contexte: Context) {
         const val CLE_RAPPELS_TRAITES = "rappels_traites_jusqua"
         const val CLE_JOURS_A_VENIR = "accueil_jours_a_venir"
         const val CLE_RETIRER_EN_SCANNANT = "stock_retirer_en_scannant"
+        const val CLE_CODE_EN_IMAGE = "stock.codeEnImage"
     }
 }

@@ -93,7 +93,7 @@ fun IconeSurCouleur(
     taille: Dp,
     modifier: Modifier = Modifier,
     image: String? = null,
-    arrondi: Dp = taille / 4,
+    arrondi: Dp = taille / 5,
 ) {
     val forme = RoundedCornerShape(arrondi)
     val bitmap = remember(image) { image?.let { runCatching { BitmapFactory.decodeFile(it)?.asImageBitmap() }.getOrNull() } }

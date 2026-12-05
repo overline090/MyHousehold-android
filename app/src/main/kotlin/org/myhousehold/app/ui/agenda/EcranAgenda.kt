@@ -40,7 +40,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
-import org.myhousehold.app.ui.commun.BoutonAjout
+import org.myhousehold.app.ui.commun.BoutonCarre
 import org.myhousehold.app.ui.commun.CarteFoyer
 import org.myhousehold.app.ui.commun.EnTete
 import org.myhousehold.app.ui.commun.couleurDe
@@ -71,19 +71,17 @@ fun EcranAgenda(
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
-            EnTete(titre = "${MOIS[etat.mois.monthNumber - 1]} ${etat.mois.year}") {
-                Row {
-                    IconButton(onClick = { modele.moisPrecedent() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Mois précédent")
-                    }
-                    IconButton(onClick = { modele.moisSuivant() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Mois suivant")
-                    }
-                }
+            EnTete(
+                titre = "${MOIS[etat.mois.monthNumber - 1]} ${etat.mois.year}",
+                onAjouter = { onNouveauRendezVous(etat.jourChoisi) },
+                descriptionAjout = "Nouveau rendez-vous",
+            ) {
+                BoutonCarre(Icons.AutoMirrored.Filled.ArrowBack, "Mois précédent", { modele.moisPrecedent() })
+                BoutonCarre(Icons.AutoMirrored.Filled.ArrowForward, "Mois suivant", { modele.moisSuivant() })
             }
 
             LazyColumn(
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 96.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 item {
@@ -205,12 +203,6 @@ fun EcranAgenda(
                 }
             }
         }
-
-        BoutonAjout(
-            description = "Nouveau rendez-vous",
-            onClick = { onNouveauRendezVous(etat.jourChoisi) },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
-        )
     }
 }
 
@@ -228,7 +220,7 @@ private fun CelluleDeJour(
         modifier = modifier
             .aspectRatio(1f)
             .padding(2.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(6.dp))
             .background(
                 if (aujourdHui) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent,
             )
@@ -237,7 +229,7 @@ private fun CelluleDeJour(
                     Modifier.border(
                         2.dp,
                         MaterialTheme.colorScheme.primary,
-                        RoundedCornerShape(10.dp),
+                        RoundedCornerShape(6.dp),
                     )
                 } else {
                     Modifier

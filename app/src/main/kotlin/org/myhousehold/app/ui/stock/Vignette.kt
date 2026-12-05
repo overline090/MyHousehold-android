@@ -24,7 +24,7 @@ import org.myhousehold.app.ui.commun.seDessine
 @Composable
 fun VignetteStock(icone: String?, couleur: String?, modifier: Modifier = Modifier, taille: Int = 38, image: String? = null) {
     if (image == null && !seDessine(icone) && couleur == null) {
-        val forme = RoundedCornerShape((taille / 4).dp)
+        val forme = RoundedCornerShape((taille / 5).dp)
         Box(
             modifier = modifier
                 .size(taille.dp)

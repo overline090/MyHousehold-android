@@ -2,18 +2,19 @@ package org.myhousehold.app.ui
 
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -62,6 +63,7 @@ import org.myhousehold.app.ui.taches.EcranTaches
 import org.myhousehold.app.ui.taches.ModeleFormulaireTache
 import org.myhousehold.app.ui.taches.ModeleTaches
 import org.myhousehold.app.ui.stock.EcranArticle
+import org.myhousehold.app.ui.stock.EcranFicheArticle
 import org.myhousehold.app.ui.stock.EcranSortie
 import org.myhousehold.app.ui.stock.EcranStock
 import org.myhousehold.app.ui.stock.ModeleArticle
@@ -97,6 +99,9 @@ private const val ROUTE_RAPPELS = "rappels"
 private const val ROUTE_SORTIE = "stock/sortie"
 private const val ROUTE_ARTICLE = "stock/article"
 private const val ROUTE_ARTICLE_COMPLETE = "$ROUTE_ARTICLE?id={id}&tableau={tableau}&code={code}"
+/** Un article à lire : son stock, ses entrées et sorties, son code-barres. */
+private const val ROUTE_FICHE_ARTICLE = "stock/fiche"
+private const val ROUTE_FICHE_ARTICLE_COMPLETE = "$ROUTE_FICHE_ARTICLE/{id}"
 private const val ROUTE_RENDEZ_VOUS_COMPLETE = "$ROUTE_RENDEZ_VOUS?id={id}&titre={titre}&jour={jour}"
 
 /** Un paramètre de route facultatif, de type texte. */
@@ -183,7 +188,25 @@ private fun FoyerInstalle() {
     // l'on change d'onglet par inadvertance.
     val barreVisible = destinationCourante != null &&
         !estSur(ROUTE_FORMULAIRE_COMPLETE) && !estSur(ROUTE_RENDEZ_VOUS_COMPLETE) && !estSur(ROUTE_FICHE_COMPLETE) &&
-        !estSur(ROUTE_CONNEXION) && !estSur(ROUTE_SORTIE) && !estSur(ROUTE_ARTICLE_COMPLETE)
+        !estSur(ROUTE_CONNEXION) && !estSur(ROUTE_SORTIE) && !estSur(ROUTE_ARTICLE_COMPLETE) && !estSur(ROUTE_FICHE_ARTICLE_COMPLETE)
+
+    // La barre du foyer, vert foncé, coiffe les écrans principaux ; les
+    // écrans qu'on ouvre depuis eux ont leur propre barre, avec le retour.
+    val principaux = Destination.entries.map { it.route } + listOf(
+        EntreeDuVolet.FOYER, EntreeDuVolet.STOCK, EntreeDuVolet.SERVEUR, EntreeDuVolet.REGLAGES, EntreeDuVolet.A_PROPOS,
+    ).map { it.route }
+    val surUnPrincipal = principaux.any { estSur(it) }
+
+    // La barre d'état passe sur le vert foncé : ses icônes restent claires.
+    val vue = LocalView.current
+    val controle = remember(vue) {
+        (vue.context as? android.app.Activity)?.window?.let { WindowCompat.getInsetsController(it, vue) }
+    }
+    SideEffect { controle?.isAppearanceLightStatusBars = false }
+    DisposableEffect(controle) {
+        val avant = controle?.isAppearanceLightStatusBars ?: false
+        onDispose { controle?.isAppearanceLightStatusBars = avant }
+    }
 
     ModalNavigationDrawer(
         drawerState = volet,
@@ -191,7 +214,11 @@ private fun FoyerInstalle() {
             ContenuDuVolet(
                 moi = moi,
                 foyer = foyer,
-                routeActive = EntreeDuVolet.entries.firstOrNull { estSur(it.route) }?.route,
+                routeActive = principaux.firstOrNull { estSur(it) } ?: EntreeDuVolet.PROFIL.route.takeIf { estSur(it) },
+                onAllerOnglet = { onglet ->
+                    portee.launch { volet.close() }
+                    aller(onglet.route)
+                },
                 onAller = { entreeDuVolet ->
                     portee.launch { volet.close() }
                     aller(entreeDuVolet.route)
@@ -204,24 +231,26 @@ private fun FoyerInstalle() {
 
         CompositionLocalProvider(LocalOuvrirVolet provides { portee.launch { volet.open() } }) {
             Scaffold(
+                topBar = {
+                    BarreDuFoyer(
+                        foyer = foyer,
+                        moi = moi,
+                        avecBarre = surUnPrincipal,
+                        onMenu = { portee.launch { volet.open() } },
+                        onMoi = { aller(EntreeDuVolet.PROFIL.route) },
+                    )
+                },
                 bottomBar = {
                     if (!barreVisible) return@Scaffold
-                    NavigationBar {
-                        Destination.entries.forEach { destination ->
-                            NavigationBarItem(
-                                selected = estSur(destination.route),
-                                onClick = { aller(destination.route) },
-                                icon = { Icon(destination.icone, contentDescription = null) },
-                                label = { Text(destination.libelle) },
-                            )
-                        }
-                    }
+                    OngletsDuBas(estActif = { estSur(it.route) }, onAller = { aller(it.route) })
                 },
             ) { marges ->
                 NavHost(
                     navController = navigation,
                     startDestination = Destination.ACCUEIL.route,
-                    modifier = Modifier.padding(marges),
+                    // Les marges de la barre du foyer et des onglets valent pour les
+                    // bords de l'écran : les barres des écrans ne les comptent pas deux fois.
+                    modifier = Modifier.padding(marges).consumeWindowInsets(marges),
                 ) {
                     composable(Destination.ACCUEIL.route) {
                         val modele: ModeleAccueil = viewModel(factory = ModeleAccueil.fabrique(depot, conteneur.preferences))
@@ -328,7 +357,7 @@ private fun FoyerInstalle() {
                             onNouvelArticle = { tableau, code ->
                                 navigation.navigate("$ROUTE_ARTICLE?tableau=$tableau" + (code?.let { "&code=" + android.net.Uri.encode(it) } ?: ""))
                             },
-                            onOuvrirArticle = { id -> navigation.navigate("$ROUTE_ARTICLE?id=$id") },
+                            onOuvrirArticle = { id -> navigation.navigate("$ROUTE_FICHE_ARTICLE/$id") },
                             onDeclarerSortie = { navigation.navigate(ROUTE_SORTIE) },
                         )
                     }
@@ -357,6 +386,22 @@ private fun FoyerInstalle() {
                             ),
                         )
                         EcranArticle(modele = modele, onFerme = { navigation.popBackStack() })
+                    }
+
+                    composable(
+                        route = ROUTE_FICHE_ARTICLE_COMPLETE,
+                        arguments = listOf(navArgument("id") { type = NavType.StringType }),
+                    ) { entreeFiche ->
+                        val id = entreeFiche.arguments?.getString("id").orEmpty()
+                        val modele: ModeleArticle = viewModel(
+                            key = "fiche-article-$id",
+                            factory = ModeleArticle.fabrique(conteneur.stock, depot, id, null, null),
+                        )
+                        EcranFicheArticle(
+                            modele = modele,
+                            onFerme = { navigation.popBackStack() },
+                            onModifier = { navigation.navigate("$ROUTE_ARTICLE?id=$id") },
+                        )
                     }
 
                     composable(EntreeDuVolet.REGLAGES.route) {

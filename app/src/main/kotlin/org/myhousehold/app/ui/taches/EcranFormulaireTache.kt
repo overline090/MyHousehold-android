@@ -1,5 +1,6 @@
 package org.myhousehold.app.ui.taches
 
+import org.myhousehold.app.ui.theme.formeSegment
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,7 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
+import org.myhousehold.app.ui.theme.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -38,7 +39,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.TimeZone
-import org.myhousehold.app.ui.BoutonVolet
 import org.myhousehold.app.ui.commun.CarteFoyer
 import org.myhousehold.app.ui.commun.ChampDate
 import org.myhousehold.app.ui.commun.TitreDeSection
@@ -101,7 +101,6 @@ fun EcranFormulaireTache(
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour")
                 }
             },
-            actions = { BoutonVolet() },
         )
 
         Column(
@@ -117,7 +116,7 @@ fun EcranFormulaireTache(
                     SegmentedButton(
                         selected = etat.sorte == sorte,
                         onClick = { modele.modifier { it.copy(sorte = sorte) } },
-                        shape = SegmentedButtonDefaults.itemShape(index, SORTES.size),
+                        shape = formeSegment(index, SORTES.size),
                     ) {
                         Text(libelle)
                     }

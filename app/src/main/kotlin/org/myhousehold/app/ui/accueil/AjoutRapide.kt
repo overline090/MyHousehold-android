@@ -1,5 +1,6 @@
 package org.myhousehold.app.ui.accueil
 
+import org.myhousehold.app.ui.theme.formeSegment
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -11,12 +12,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
+import org.myhousehold.app.ui.theme.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
+import org.myhousehold.app.ui.theme.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -117,7 +118,7 @@ fun FeuilleAjoutRapide(
                     SegmentedButton(
                         selected = type == choix,
                         onClick = { type = choix },
-                        shape = SegmentedButtonDefaults.itemShape(index, TypeAjout.entries.size),
+                        shape = formeSegment(index, TypeAjout.entries.size),
                     ) {
                         Text(choix.libelle)
                     }

@@ -1,5 +1,6 @@
 package org.myhousehold.app.ui.commun
 
+import org.myhousehold.app.ui.theme.formeSegment
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -15,7 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import org.myhousehold.app.ui.theme.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -119,7 +120,7 @@ fun ChoixDIcone(
                             onChange(apparence.copy(sorte = sorte))
                         }
                     },
-                    shape = SegmentedButtonDefaults.itemShape(index, sortes.size),
+                    shape = formeSegment(index, sortes.size),
                     icon = {},
                 ) { Text(sorte.libelle, maxLines = 1) }
             }

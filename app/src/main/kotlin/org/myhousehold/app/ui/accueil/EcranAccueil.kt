@@ -35,8 +35,12 @@ import kotlinx.datetime.LocalDate
 import org.myhousehold.app.conteneur
 import org.myhousehold.app.donnees.OccurrenceAffichee
 import org.myhousehold.app.donnees.TacheAffichee
-import org.myhousehold.app.ui.commun.BoutonAjout
 import org.myhousehold.app.ui.commun.CarteFoyer
+import org.myhousehold.app.ui.commun.EtatDeLigne
+import org.myhousehold.app.ui.commun.Rang
+import org.myhousehold.app.ui.theme.nuancier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.unit.sp
 import org.myhousehold.app.ui.commun.EnTete
 import org.myhousehold.app.ui.commun.EtatVide
 import org.myhousehold.app.ui.commun.EtiquettePriorite
@@ -75,7 +79,7 @@ fun EcranAccueil(
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             // Pas de photo ici : le volet la montre déjà.
-            EnTete(titre = "Accueil")
+            EnTete(titre = "Accueil", onAjouter = { ajoutOuvert = true }, descriptionAjout = "Ajouter")
 
             // Une version plus récente existe : un bandeau, pas une fenêtre
             // qui interrompt.
@@ -93,12 +97,10 @@ fun EcranAccueil(
             }
 
             LazyColumn(
-                // En bas, la place du bouton d'ajout : la dernière ligne ne passe pas dessous.
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 96.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, top = 0.dp, end = 16.dp, bottom = 24.dp),
             ) {
                 if (etat.enRetard.isNotEmpty() || etat.tachesDeFondEnRetard.isNotEmpty()) {
-                    item { TitreDeSection("En retard") }
+                    item { TitreDeSection("En retard", Modifier.padding(top = 6.dp, bottom = 6.dp), compte = etat.enRetard.size + etat.tachesDeFondEnRetard.size) }
 
                     items(etat.enRetard, key = { it.occurrence.id }) { ligne ->
                         LigneOccurrence(
@@ -119,11 +121,12 @@ fun EcranAccueil(
                     }
                 }
 
-                item { TitreDeSection("Mes tâches du jour") }
+                item { TitreDeSection("Mes tâches du jour", Modifier.padding(top = 16.dp, bottom = 6.dp), compte = etat.mesTachesDuJour.size) }
                 if (etat.mesTachesDuJour.isEmpty()) {
                     item {
                         Text(
                             "Rien pour vous aujourd’hui.",
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -144,7 +147,7 @@ fun EcranAccueil(
                 if (etat.aVenir.isNotEmpty()) {
                     item {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            TitreDeSection("À venir", modifier = Modifier.weight(1f))
+                            TitreDeSection("À venir", modifier = Modifier.weight(1f).padding(top = 16.dp, bottom = 6.dp))
                             Text(
                                 if (etat.joursAVenir == 1) "1 jour" else "${etat.joursAVenir} jours",
                                 style = MaterialTheme.typography.labelMedium,
@@ -165,7 +168,7 @@ fun EcranAccueil(
                 }
 
                 if (etat.rendezVousDeLaSemaine.isNotEmpty()) {
-                    item { TitreDeSection("Rendez-vous de la semaine") }
+                    item { TitreDeSection("Rendez-vous de la semaine", Modifier.padding(top = 16.dp, bottom = 6.dp)) }
                     items(etat.rendezVousDeLaSemaine, key = { it.id }) { rendezVous ->
                         LigneRendezVous(rendezVous)
                     }
@@ -175,7 +178,7 @@ fun EcranAccueil(
                 }
 
                 if (etat.aSurveiller.isNotEmpty()) {
-                    item { TitreDeSection("À surveiller") }
+                    item { TitreDeSection("À surveiller", Modifier.padding(top = 16.dp, bottom = 6.dp), compte = etat.aSurveiller.size) }
                     items(etat.aSurveiller, key = { "surveiller-" + it.tache.id }) { ligne ->
                         LigneTacheDeFond(
                             ligne = ligne,
@@ -186,7 +189,7 @@ fun EcranAccueil(
                 }
 
                 if (etat.pourLesAutres.isNotEmpty()) {
-                    item { TitreDeSection("À faire par les autres") }
+                    item { TitreDeSection("À faire par les autres", Modifier.padding(top = 16.dp, bottom = 6.dp), compte = etat.pourLesAutres.size) }
                     items(etat.pourLesAutres, key = { "autres-" + it.occurrence.id }) { ligne ->
                         LigneOccurrence(
                             ligne = ligne,
@@ -201,11 +204,6 @@ fun EcranAccueil(
             }
         }
 
-        BoutonAjout(
-            description = "Ajouter",
-            onClick = { ajoutOuvert = true },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
-        )
     }
 
     if (ajoutOuvert) {
@@ -238,11 +236,7 @@ private fun LigneOccurrence(
 ) {
     val faite = ligne.occurrence.etat == EtatOccurrence.FAITE
 
-    CarteFoyer(
-        couleurBordure = if (enRetard) couleurAlerte() else MaterialTheme.colorScheme.outline,
-        couleurFond = if (enRetard) couleurAlerteFond() else MaterialTheme.colorScheme.surface,
-        modifier = Modifier.clickable(onClick = onOuvrir),
-    ) {
+    Rang(etat = if (enRetard && !faite) EtatDeLigne.ROUGE else null, onClick = onOuvrir) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (cochable) {
                 Checkbox(
@@ -272,7 +266,7 @@ private fun LigneOccurrence(
                     Text(
                         text = detail,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = if (enRetard) couleurAlerte() else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (enRetard) nuancier().rouge else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -290,11 +284,7 @@ private fun LigneTacheDeFond(
 ) {
     val enRetard = ligne.etatDeFond?.etat == org.myhousehold.core.EtatDeFond.EN_RETARD
 
-    CarteFoyer(
-        couleurBordure = if (enRetard) couleurAlerte() else MaterialTheme.colorScheme.outline,
-        couleurFond = if (enRetard) couleurAlerteFond() else MaterialTheme.colorScheme.surface,
-        modifier = Modifier.clickable(onClick = onOuvrir),
-    ) {
+    Rang(etat = if (enRetard) EtatDeLigne.AMBRE else null, onClick = onOuvrir) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(ligne.tache.titre, style = MaterialTheme.typography.titleMedium)
@@ -311,18 +301,25 @@ private fun LigneTacheDeFond(
 
 @Composable
 private fun LigneRendezVous(rendezVous: RendezVous) {
-    CarteFoyer {
+    val trait = nuancier().accent
+    Rang {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.width(76.dp)) {
                 Text(
-                    text = rendezVous.jourEnClair(),
-                    style = MaterialTheme.typography.labelMedium,
+                    text = rendezVous.jourEnClair().uppercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Text(rendezVous.heureEnClair(), style = MaterialTheme.typography.titleMedium)
+                Text(rendezVous.heureEnClair(), style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp))
             }
-            Spacer(Modifier.size(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
+            Spacer(Modifier.size(6.dp))
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .drawBehind { drawRect(trait, size = size.copy(width = 3.dp.toPx())) }
+                    .padding(start = 12.dp),
+            ) {
                 Text(rendezVous.titre, style = MaterialTheme.typography.titleMedium)
                 rendezVous.lieu?.let {
                     Text(
@@ -340,7 +337,7 @@ private fun LigneRendezVous(rendezVous: RendezVous) {
 private fun BandeauMiseAJour(version: String, onClick: () -> Unit) {
     CarteFoyer(
         modifier = Modifier
-            .padding(start = 20.dp, end = 20.dp, top = 12.dp)
+            .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 6.dp)
             .clickable(onClick = onClick),
         couleurBordure = MaterialTheme.colorScheme.primary,
         couleurFond = MaterialTheme.colorScheme.primaryContainer,

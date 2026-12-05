@@ -1,15 +1,8 @@
 package org.myhousehold.app.ui.stock
 
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.OutlinedIconButton
+import org.myhousehold.app.ui.theme.OutlinedIconButton
 import androidx.compose.material.icons.outlined.QrCodeScanner
-import org.myhousehold.app.ui.commun.enClair
-import org.myhousehold.app.ui.commun.enClairCourt
-import org.myhousehold.app.ui.commun.dansLaZone
-import org.myhousehold.app.ui.theme.couleurSucces
-import org.myhousehold.app.ui.theme.couleurAlerte
-import org.myhousehold.app.ui.commun.CarteFoyer
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import org.myhousehold.app.ui.commun.ChoixDIcone
@@ -29,10 +22,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.Login
-import androidx.compose.material.icons.automirrored.outlined.Logout
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Button
+import org.myhousehold.app.ui.theme.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -57,13 +47,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.myhousehold.app.ui.commun.ChampDate
 import org.myhousehold.app.ui.commun.TitreDeSection
 
-/** La fiche d'un article : icône, nom, tableau, quantité et minimum, péremption, lien, détail. */
+/**
+ * La fiche d'un article à modifier : icône, nom, tableau, minimum, péremption,
+ * lien, détail. Le stock n'y change pas : il change par les entrées et
+ * les sorties, depuis la fiche à lire.
+ */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun EcranArticle(modele: ModeleArticle, onFerme: () -> Unit, modifier: Modifier = Modifier) {
     val etat by modele.etat.collectAsStateWithLifecycle()
-    var confirmer by remember { mutableStateOf(false) }
-    var mouvement by remember { mutableStateOf<SensDuMouvement?>(null) }
 
     LaunchedEffect(etat.enregistre) {
         if (etat.enregistre) onFerme()
@@ -175,9 +167,6 @@ fun EcranArticle(modele: ModeleArticle, onFerme: () -> Unit, modifier: Modifier 
                 }
             }
 
-            val article by modele.article.collectAsStateWithLifecycle()
-            val peutFaire by modele.peutFaire.collectAsStateWithLifecycle()
-            val actuel = article
             if (etat.id == null) {
                 // À la création seulement : ensuite, le stock change par les entrées et les sorties déclarées.
                 OutlinedTextField(
@@ -188,38 +177,6 @@ fun EcranArticle(modele: ModeleArticle, onFerme: () -> Unit, modifier: Modifier 
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.width(180.dp),
                 )
-            } else if (actuel != null) {
-                TitreDeSection("En stock")
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        actuel.quantite.toString(),
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = if (actuel.aRacheter) couleurAlerte() else MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (peutFaire) {
-                        Button(onClick = { mouvement = SensDuMouvement.ENTREE }) {
-                            Icon(Icons.AutoMirrored.Outlined.Login, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
-                            Text("Entrée")
-                        }
-                        OutlinedButton(
-                            onClick = { mouvement = SensDuMouvement.SORTIE },
-                            enabled = actuel.quantite > 0,
-                            modifier = Modifier.padding(start = 8.dp),
-                        ) {
-                            Icon(Icons.AutoMirrored.Outlined.Logout, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
-                            Text("Sortie")
-                        }
-                    }
-                }
-                mouvement?.let { sens ->
-                    FeuilleMouvement(
-                        article = actuel,
-                        sens = sens,
-                        onDeclarer = { combien, raison -> modele.declarer(sens, combien, raison) },
-                        onFermer = { mouvement = null },
-                    )
-                }
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -269,43 +226,12 @@ fun EcranArticle(modele: ModeleArticle, onFerme: () -> Unit, modifier: Modifier 
                 minLines = 4,
                 modifier = Modifier.fillMaxWidth(),
             )
-
-            val historique by modele.historique.collectAsStateWithLifecycle()
-            if (historique.isNotEmpty()) {
-                TitreDeSection("Dernières entrées et sorties")
-                CarteFoyer {
-                    historique.forEachIndexed { i, m ->
-                        if (i > 0) HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
-                        Row(verticalAlignment = Alignment.Top) {
-                            Text(
-                                if (m.delta > 0) "+${m.delta}" else "−${-m.delta}",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = if (m.delta < 0) couleurAlerte() else couleurSucces(),
-                                modifier = Modifier.width(44.dp),
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                m.note?.let { Text("« $it »", style = MaterialTheme.typography.bodyMedium) }
-                                Text(
-                                    listOfNotNull(m.auteur, "${m.quand.dansLaZone().date.enClairCourt()} à ${m.quand.dansLaZone().time.enClair()}").joinToString(" · "),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
         }
 
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (etat.id != null) {
-                TextButton(onClick = { if (confirmer) modele.supprimer() else confirmer = true }) {
-                    Text(if (confirmer) "Supprimer pour de bon" else "Supprimer", color = MaterialTheme.colorScheme.error)
-                }
-            }
             Spacer(Modifier.weight(1f))
             Button(onClick = modele::enregistrer, enabled = etat.valide) { Text("Enregistrer") }
         }

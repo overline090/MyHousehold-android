@@ -15,7 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.Button
+import org.myhousehold.app.ui.theme.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -45,7 +45,6 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 import org.myhousehold.app.donnees.DepotFoyer
 import org.myhousehold.app.donnees.FicheDeTache
-import org.myhousehold.app.ui.BoutonVolet
 import org.myhousehold.app.ui.commun.CarteFoyer
 import org.myhousehold.app.ui.commun.EtiquettePriorite
 import org.myhousehold.app.ui.commun.TitreDeSection
@@ -124,7 +123,6 @@ fun EcranFicheTache(
             },
             actions = {
                 fiche?.let { f -> TextButton(onClick = { onModifier(f.affichee.tache.id) }) { Text("Modifier") } }
-                BoutonVolet()
             },
         )
 

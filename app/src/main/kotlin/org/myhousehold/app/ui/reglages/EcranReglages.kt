@@ -1,5 +1,6 @@
 package org.myhousehold.app.ui.reglages
 
+import org.myhousehold.app.ui.theme.formeSegment
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -95,7 +96,7 @@ fun EcranReglages(
                         SegmentedButton(
                             selected = apparence == choix,
                             onClick = { modele.choisirApparence(choix) },
-                            shape = SegmentedButtonDefaults.itemShape(index, APPARENCES.size),
+                            shape = formeSegment(index, APPARENCES.size),
                         ) {
                             Text(libelle)
                         }
@@ -134,7 +135,7 @@ fun EcranReglages(
                         SegmentedButton(
                             selected = joursAVenir == jours,
                             onClick = { preferences.choisirJoursAVenir(jours) },
-                            shape = SegmentedButtonDefaults.itemShape(index, HORIZONS.size),
+                            shape = formeSegment(index, HORIZONS.size),
                             icon = {},
                         ) {
                             Text(libelle, maxLines = 1)

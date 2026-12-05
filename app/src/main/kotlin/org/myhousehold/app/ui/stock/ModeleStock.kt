@@ -139,6 +139,10 @@ class ModeleStock(private val stock: DepotStock, depot: DepotFoyer) : ViewModel(
         }
     }
 
+    fun supprimerArticle(id: String) {
+        viewModelScope.launch { stock.supprimerArticle(id) }
+    }
+
     /** Un code scanné, inconnu, lié à un article existant. */
     fun lierCode(article: ArticleDeStock, code: String) {
         viewModelScope.launch { stock.lierCode(article.id, code) }

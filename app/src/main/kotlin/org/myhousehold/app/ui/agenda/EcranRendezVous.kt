@@ -1,5 +1,6 @@
 package org.myhousehold.app.ui.agenda
 
+import org.myhousehold.app.ui.theme.formeSegment
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -12,7 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
+import org.myhousehold.app.ui.theme.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -33,7 +34,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import org.myhousehold.app.ui.BoutonVolet
 import org.myhousehold.app.ui.commun.ChampDate
 import org.myhousehold.app.ui.commun.ChampHeure
 import org.myhousehold.app.ui.commun.PastilleDe
@@ -58,7 +58,6 @@ fun EcranRendezVous(modele: ModeleRendezVous, onFerme: () -> Unit, modifier: Mod
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour")
                 }
             },
-            actions = { BoutonVolet() },
         )
 
         Column(
@@ -165,7 +164,7 @@ fun EcranRendezVous(modele: ModeleRendezVous, onFerme: () -> Unit, modifier: Mod
                     SegmentedButton(
                         selected = etat.visibilite == visibilite,
                         onClick = { modele.modifier { it.copy(visibilite = visibilite) } },
-                        shape = SegmentedButtonDefaults.itemShape(index, VISIBILITES.size),
+                        shape = formeSegment(index, VISIBILITES.size),
                     ) {
                         Text(libelle)
                     }

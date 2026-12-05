@@ -13,7 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
+import org.myhousehold.app.ui.theme.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -35,7 +35,6 @@ import org.myhousehold.app.BuildConfig
 import org.myhousehold.app.conteneur
 import org.myhousehold.app.reseau.EtatMiseAJour
 import org.myhousehold.app.reseau.VersionDisponible
-import org.myhousehold.app.ui.BoutonVolet
 import org.myhousehold.app.ui.commun.CarteFoyer
 import org.myhousehold.app.ui.theme.couleurSucces
 
@@ -56,7 +55,6 @@ fun EcranMiseAJour(onFerme: () -> Unit, modifier: Modifier = Modifier) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour")
                 }
             },
-            actions = { BoutonVolet() },
         )
 
         Column(

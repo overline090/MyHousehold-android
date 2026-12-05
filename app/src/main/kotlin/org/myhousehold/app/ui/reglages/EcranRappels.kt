@@ -1,5 +1,6 @@
 package org.myhousehold.app.ui.reglages
 
+import org.myhousehold.app.ui.theme.formeSegment
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -23,7 +24,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material3.Button
+import org.myhousehold.app.ui.theme.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -31,7 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
+import org.myhousehold.app.ui.theme.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -71,7 +72,6 @@ import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.todayIn
 import org.myhousehold.app.conteneur
-import org.myhousehold.app.ui.BoutonVolet
 import org.myhousehold.app.ui.commun.CarteFoyer
 import org.myhousehold.app.ui.commun.ChampHeure
 import org.myhousehold.app.ui.commun.TitreDeSection
@@ -124,7 +124,6 @@ fun EcranRappels(onFerme: () -> Unit, modifier: Modifier = Modifier) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour")
                 }
             },
-            actions = { BoutonVolet() },
         )
 
         Column(
@@ -308,7 +307,7 @@ private fun FeuilleNouveauRappel(
                         SegmentedButton(
                             selected = unite == choix,
                             onClick = { unite = choix },
-                            shape = SegmentedButtonDefaults.itemShape(index, Unite.entries.size),
+                            shape = formeSegment(index, Unite.entries.size),
                             icon = {},
                         ) { Text(choix.libelle, maxLines = 1) }
                     }

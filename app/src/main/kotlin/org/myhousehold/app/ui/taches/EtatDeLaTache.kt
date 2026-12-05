@@ -38,7 +38,15 @@ import org.myhousehold.core.ModeAssignation
 import org.myhousehold.core.SorteDeTache
 
 /** Le ton d'une étiquette d'état : il dit d'un coup d'œil s'il y a quelque chose à faire. */
-enum class Ton { FAIT, A_FAIRE, RETARD, NEUTRE }
+enum class Ton {
+    FAIT,
+    A_FAIRE,
+    /** Une échéance dépassée : rouge. */
+    RETARD,
+    /** Une tâche de fond qui attend depuis trop longtemps : ambre. */
+    ATTENTION,
+    NEUTRE,
+}
 
 /** Où en est la tâche, en quelques mots, et le ton qui va avec. */
 fun TacheAffichee.etatEnMots(aujourdHui: LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault())): Pair<String, Ton>? {
@@ -47,7 +55,7 @@ fun TacheAffichee.etatEnMots(aujourdHui: LocalDate = Clock.System.todayIn(TimeZo
         val e = etatDeFond ?: return null
         val il = e.ecoule?.enClairApproximatif()?.let { "Faite il y a $it" } ?: "Jamais faite"
         return when (e.etat) {
-            EtatDeFond.EN_RETARD -> "$il — en retard" to Ton.RETARD
+            EtatDeFond.EN_RETARD -> "$il — en retard" to Ton.ATTENTION
             EtatDeFond.BIENTOT -> "$il — bientôt à refaire" to Ton.A_FAIRE
             EtatDeFond.JAMAIS_FAITE -> il to Ton.NEUTRE
             EtatDeFond.OK -> il to Ton.FAIT
@@ -93,19 +101,20 @@ fun TacheAffichee.tourDe(): String? {
 
 @Composable
 fun EtiquetteEtat(texte: String, ton: Ton, modifier: Modifier = Modifier) {
+    val n = org.myhousehold.app.ui.theme.nuancier()
     val (fond, encre) = when (ton) {
-        Ton.FAIT -> couleurSucces().copy(alpha = 0.16f) to couleurSucces()
-        Ton.A_FAIRE -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
-        Ton.RETARD -> couleurAlerteFond() to couleurAlerte()
-        Ton.NEUTRE -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
+        Ton.FAIT -> couleurSucces().copy(alpha = 0.14f) to couleurSucces()
+        Ton.A_FAIRE -> n.accentDoux to n.accentSombre
+        Ton.RETARD -> n.rougeDoux to n.rouge
+        Ton.ATTENTION -> n.alerteFond to n.alerte
+        Ton.NEUTRE -> n.douce to n.encreDouce
     }
-    Surface(color = fond, shape = RoundedCornerShape(50), modifier = modifier) {
+    Surface(color = fond, shape = RoundedCornerShape(4.dp), modifier = modifier) {
         Text(
             texte,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.labelSmall,
             color = encre,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
         )
     }
 }
@@ -115,10 +124,10 @@ fun EtiquetteEtat(texte: String, ton: Ton, modifier: Modifier = Modifier) {
 fun RondDeValidation(faite: Boolean, actif: Boolean, libelle: String, onClick: () -> Unit) {
     IconButton(onClick = onClick, enabled = actif, modifier = Modifier.alpha(if (actif) 1f else 0.35f)) {
         Surface(
-            shape = CircleShape,
+            shape = RoundedCornerShape(5.dp),
             color = if (faite) MaterialTheme.colorScheme.primary else Color.Transparent,
             border = if (faite) null else BorderStroke(2.dp, MaterialTheme.colorScheme.outline),
-            modifier = Modifier.size(28.dp),
+            modifier = Modifier.size(24.dp),
         ) {
             Box(contentAlignment = Alignment.Center) {
                 if (faite) {
@@ -126,7 +135,7 @@ fun RondDeValidation(faite: Boolean, actif: Boolean, libelle: String, onClick: (
                         Icons.Default.Check,
                         contentDescription = libelle,
                         tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(16.dp),
                     )
                 }
             }

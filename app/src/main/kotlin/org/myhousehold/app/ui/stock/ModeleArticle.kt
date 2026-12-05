@@ -74,6 +74,10 @@ class ModeleArticle(
         (articleId?.let { id -> stock.articles.map { l -> l.firstOrNull { it.id == id } } } ?: flowOf(null))
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** Modifier ou supprimer l'article demande le droit de gérer les tâches. */
+    val peutGerer: StateFlow<Boolean> = depot.moi.map { it?.statut?.permet(Droit.GERER_LES_TACHES) ?: true }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
     /** Déclarer une entrée ou une sortie demande le droit de faire les tâches. */
     val peutFaire: StateFlow<Boolean> = depot.moi.map { it?.statut?.permet(Droit.FAIRE_LES_TACHES) ?: true }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)

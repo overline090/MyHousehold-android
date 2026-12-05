@@ -33,7 +33,12 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.myhousehold.app.donnees.TacheAffichee
-import org.myhousehold.app.ui.commun.CarteFoyer
+import org.myhousehold.app.ui.commun.EtatDeLigne
+import org.myhousehold.app.ui.commun.Rang
+import org.myhousehold.app.ui.commun.TitreDeGroupe
+import org.myhousehold.app.ui.commun.couleurDe
+import org.myhousehold.app.ui.theme.nuancier
+import androidx.compose.ui.draw.alpha
 import org.myhousehold.app.ui.commun.EnTete
 import org.myhousehold.app.ui.commun.EtatVide
 import org.myhousehold.app.ui.commun.EtiquettePriorite
@@ -62,14 +67,14 @@ fun EcranTaches(
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
-            EnTete(titre = "Tâches")
+            EnTete(titre = "Tâches", onAjouter = onNouvelleTache, descriptionAjout = "Nouvelle tâche")
 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 FiltreTaches.entries.forEach { filtre ->
                     FilterChip(
@@ -93,22 +98,14 @@ fun EcranTaches(
             } else {
                 LazyColumn(
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                        start = 20.dp, end = 20.dp, bottom = 96.dp,
+                        start = 16.dp, end = 16.dp, bottom = 24.dp,
                     ),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     items(etat.taches, key = { it.tache.id }) { ligne ->
                         LigneTache(ligne, modele, onOuvrirTache)
                     }
                 }
             }
-        }
-
-        FloatingActionButton(
-            onClick = onNouvelleTache,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
-        ) {
-            Icon(Icons.Default.Add, contentDescription = "Nouvelle tâche")
         }
     }
 }
@@ -123,19 +120,15 @@ private fun ListeParGroupe(
 
     LazyColumn(
         contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            start = 20.dp, end = 20.dp, bottom = 96.dp,
+            start = 16.dp, end = 16.dp, bottom = 24.dp,
         ),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         etat.groupes.forEach { groupe ->
             val taches = etat.taches.filter { it.tache.groupeId == groupe.id }
             if (taches.isEmpty()) return@forEach
 
             item(key = "titre-" + groupe.id) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PastilleGroupe(groupe, taille = 22.dp)
-                    TitreDeSection(groupe.nom)
-                }
+                TitreDeGroupe(groupe.nom, couleurDe(groupe.couleur), compte = taches.size)
             }
             items(taches, key = { it.tache.id }) { ligne ->
                 LigneTache(ligne, modele, onOuvrirTache)
@@ -143,7 +136,7 @@ private fun ListeParGroupe(
         }
 
         if (sansGroupe.isNotEmpty()) {
-            item(key = "titre-sans-groupe") { TitreDeSection("Sans groupe") }
+            item(key = "titre-sans-groupe") { TitreDeGroupe("Sans groupe", nuancier().traitNet, compte = sansGroupe.size) }
             items(sansGroupe, key = { it.tache.id }) { ligne ->
                 LigneTache(ligne, modele, onOuvrirTache)
             }
@@ -159,11 +152,16 @@ private fun LigneTache(
 ) {
     val enRetard = ligne.etatDeFond?.etat == EtatDeFond.EN_RETARD
 
-    CarteFoyer(
-        couleurBordure = if (enRetard) couleurAlerte() else MaterialTheme.colorScheme.outline,
-        modifier = Modifier.clickable { onOuvrir(ligne.tache.id) },
+    val etatEnMots = ligne.etatEnMots()
+    Rang(
+        etat = when {
+            etatEnMots?.second == Ton.RETARD -> EtatDeLigne.ROUGE
+            enRetard -> EtatDeLigne.AMBRE
+            else -> null
+        },
+        onClick = { onOuvrir(ligne.tache.id) },
+        modifier = Modifier.alpha(if (ligne.tache.active) 1f else 0.55f),
     ) {
-        val etatEnMots = ligne.etatEnMots()
         val faite = ligne.avancement is Avancement.Faite
         Row(verticalAlignment = Alignment.CenterVertically) {
             RondDeValidation(
@@ -186,7 +184,7 @@ private fun LigneTache(
                 Text(
                     ligne.enClair(),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = if (enRetard) couleurAlerte() else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (enRetard) nuancier().alerte else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (ligne.tache.sorte != SorteDeTache.DE_FOND) {
                     etatEnMots?.let { (texte, ton) -> EtiquetteEtat(texte, ton, Modifier.padding(top = 6.dp)) }
