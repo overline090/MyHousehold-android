@@ -1,6 +1,5 @@
 package org.myhousehold.app.ui.theme
 
-import org.myhousehold.app.ui.theme.formeSegment
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
@@ -10,9 +9,10 @@ import androidx.compose.material3.ButtonElevation
 import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 
@@ -102,7 +102,10 @@ fun OutlinedIconButton(
     content = content,
 )
 
-/** La forme d'un bouton d'un groupe segmenté, aux angles du style C6. */
-@Composable
-fun formeSegment(index: Int, combien: Int): Shape =
-    formeSegment(index, combien, baseShape = FormeBouton)
+/** La forme d'un bouton d'un groupe segmenté, aux angles du style C6 : arrondi aux deux bouts seulement. */
+fun formeSegment(index: Int, combien: Int): Shape = when {
+    combien <= 1 -> FormeBouton
+    index == 0 -> RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp)
+    index == combien - 1 -> RoundedCornerShape(topEnd = 6.dp, bottomEnd = 6.dp)
+    else -> RectangleShape
+}
