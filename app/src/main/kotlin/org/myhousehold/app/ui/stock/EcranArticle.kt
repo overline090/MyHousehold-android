@@ -29,6 +29,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.Login
+import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -60,6 +63,7 @@ import org.myhousehold.app.ui.commun.TitreDeSection
 fun EcranArticle(modele: ModeleArticle, onFerme: () -> Unit, modifier: Modifier = Modifier) {
     val etat by modele.etat.collectAsStateWithLifecycle()
     var confirmer by remember { mutableStateOf(false) }
+    var mouvement by remember { mutableStateOf<SensDuMouvement?>(null) }
 
     LaunchedEffect(etat.enregistre) {
         if (etat.enregistre) onFerme()
@@ -133,7 +137,7 @@ fun EcranArticle(modele: ModeleArticle, onFerme: () -> Unit, modifier: Modifier 
                     singleLine = true,
                     isError = etat.erreurCode != null,
                     supportingText = {
-                        Text(etat.erreurCode ?: "Scanné dans le Stock, il ouvre « Retirer » pour cet article.")
+                        Text(etat.erreurCode ?: "Scanné dans le Stock, il ouvre « Sortie » pour cet article.")
                     },
                     modifier = Modifier.weight(1f),
                 )
@@ -171,17 +175,52 @@ fun EcranArticle(modele: ModeleArticle, onFerme: () -> Unit, modifier: Modifier 
                 }
             }
 
-            TitreDeSection("Quantité actuelle")
-            Compteur(
-                valeur = etat.quantite,
-                nom = etat.nom,
-                enAlerte = etat.avecMinimum && etat.quantite < etat.minimum,
-                actif = true,
-                moinsPossible = etat.quantite > 0,
-                plusPossible = true,
-                sousLeChiffre = null,
-                onAjuster = { d -> modele.modifier { it.copy(quantite = (it.quantite + d).coerceAtLeast(0)) } },
-            )
+            val article by modele.article.collectAsStateWithLifecycle()
+            val peutFaire by modele.peutFaire.collectAsStateWithLifecycle()
+            val actuel = article
+            if (etat.id == null) {
+                // À la création seulement : ensuite, le stock change par les entrées et les sorties déclarées.
+                OutlinedTextField(
+                    value = etat.quantite.toString(),
+                    onValueChange = { v -> v.filter(Char::isDigit).take(5).toIntOrNull()?.let { n -> modele.modifier { it.copy(quantite = n) } } },
+                    label = { Text("Quantité de départ") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.width(180.dp),
+                )
+            } else if (actuel != null) {
+                TitreDeSection("En stock")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        actuel.quantite.toString(),
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = if (actuel.aRacheter) couleurAlerte() else MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (peutFaire) {
+                        Button(onClick = { mouvement = SensDuMouvement.ENTREE }) {
+                            Icon(Icons.AutoMirrored.Outlined.Login, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
+                            Text("Entrée")
+                        }
+                        OutlinedButton(
+                            onClick = { mouvement = SensDuMouvement.SORTIE },
+                            enabled = actuel.quantite > 0,
+                            modifier = Modifier.padding(start = 8.dp),
+                        ) {
+                            Icon(Icons.AutoMirrored.Outlined.Logout, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
+                            Text("Sortie")
+                        }
+                    }
+                }
+                mouvement?.let { sens ->
+                    FeuilleMouvement(
+                        article = actuel,
+                        sens = sens,
+                        onDeclarer = { combien, raison -> modele.declarer(sens, combien, raison) },
+                        onFermer = { mouvement = null },
+                    )
+                }
+            }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -226,8 +265,8 @@ fun EcranArticle(modele: ModeleArticle, onFerme: () -> Unit, modifier: Modifier 
                 value = etat.detail,
                 onValueChange = { v -> modele.modifier { it.copy(detail = v.take(500)) } },
                 label = { Text("Détail") },
-                placeholder = { Text("Facultatif — la marque, l’endroit…") },
-                minLines = 2,
+                placeholder = { Text("Facultatif — la marque, l’endroit, pour qui…") },
+                minLines = 4,
                 modifier = Modifier.fillMaxWidth(),
             )
 
@@ -239,7 +278,7 @@ fun EcranArticle(modele: ModeleArticle, onFerme: () -> Unit, modifier: Modifier 
                         if (i > 0) HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
                         Row(verticalAlignment = Alignment.Top) {
                             Text(
-                                if (m.delta > 0) "+${m.delta}" else m.delta.toString(),
+                                if (m.delta > 0) "+${m.delta}" else "−${-m.delta}",
                                 style = MaterialTheme.typography.titleSmall,
                                 color = if (m.delta < 0) couleurAlerte() else couleurSucces(),
                                 modifier = Modifier.width(44.dp),

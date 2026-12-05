@@ -368,24 +368,28 @@ Plugins, sur la page web).
   range par groupe, puis « Sans groupe ». La puce « Groupes » les crée, renomme, colore,
   ordonne et supprime ; supprimer un groupe garde ses articles.
 - **Chaque article** : son icône, son nom, sa péremption en clair (« Périme dans 9
-  jours ») ou son détail, sa quantité avec le minimum dessous, et **« Retirer »** :
-  combien, et une note facultative (pour qui, pourquoi). Sous le minimum, la quantité
-  passe en orange. Un appui ouvre sa fiche : nom, icône, tableau, groupe, quantité (c'est
-  là qu'on en ajoute), minimum, péremption, lien pour racheter, détail, et les
-  dernières entrées et sorties avec leurs notes.
+  jours ») ou son détail, sa quantité avec le minimum dessous, et **« Entrée »** et
+  **« Sortie »**. Chaque entrée et chaque sortie se déclare : une quantité (au moins 1,
+  jamais plus que le stock pour une sortie), tapée ou ajustée par − et + dans le champ,
+  et une raison facultative (courses, pour qui, pourquoi). Pas de « + / − » qui change le
+  stock en douce. Une carte qui demande d'agir prend la couleur de son état : rouge à
+  racheter ou périmée, ambre bientôt périmée. Un appui ouvre sa fiche : nom, icône,
+  tableau, groupe, le stock avec Entrée et Sortie (la quantité ne se tape qu'à la
+  création), minimum, péremption, lien pour racheter, détail, et les dernières entrées
+  et sorties avec leurs raisons.
 - **Les icônes** sont tracées comme sur le web, avec les mêmes dessins.
 - **Code-barres ou QR code** (maquettes `42-stock-scan.html`, `43-stock-scan-camera.html`,
   `44-article-code.html`) : chaque article peut en porter un, saisi ou scanné dans sa
-  fiche. Avec « Retirer en scannant » activé (Réglages › Plugins, propre au téléphone),
+  fiche. Avec « Sortie en scannant » activé (Réglages › Plugins, propre au téléphone),
   un bouton de scan — juste l'icône — rejoint le « + » du Stock : un code connu ouvre
-  « Retirer » (1, et une note) ; un code inconnu se lie à un article existant ou crée
+  « Sortie » (combien, et une raison) ; un code inconnu se lie à un article existant ou crée
   un nouvel article qui le porte. Un code ne désigne qu'un article.
 - **L'image d'un tableau ou d'un article** (maquette `39-icone-perso.html`) : aucune,
   une icône de la liste, « Perso » (un emoji ou une à deux lettres, posé sur la
   couleur), ou une image importée de la galerie. Lié à un serveur, l'image importée y
   part, et celles importées ailleurs arrivent sur le téléphone.
-- **Déclarer une sortie** : on coche ce qui sort — consommé, utilisé, jeté — et
-  combien, dans un ou plusieurs tableaux, avec une note ; l'écran prévient de ce qui
+- **Déclarer une sortie** : on coche ce qui sort — consommé, utilisé, jeté — et on
+  tape combien, dans un ou plusieurs tableaux, avec une note ; l'écran prévient de ce qui
   passera sous son minimum, puis tout est retiré d'un coup. Une quantité ne descend jamais sous zéro.
 
 ## Couleurs

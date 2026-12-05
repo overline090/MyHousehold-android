@@ -115,7 +115,8 @@ class DepotStock(private val base: BaseLocale, private val file: FileDEnvoi) {
             codeBarres = a.codeBarres?.trim()?.takeIf { it.isNotEmpty() },
             icone = if (a.image != null) null else a.icone,
             couleur = a.couleur,
-            quantite = a.quantite.coerceAtLeast(0),
+            // Une fois créé, le stock ne change que par les entrées et les sorties déclarées.
+            quantite = (ancien?.quantite ?: a.quantite).coerceAtLeast(0),
             minimum = a.minimum?.coerceAtLeast(0),
             peremption = a.peremption?.toString(),
             lien = a.lien?.trim()?.takeIf { it.isNotEmpty() },
@@ -126,7 +127,8 @@ class DepotStock(private val base: BaseLocale, private val file: FileDEnvoi) {
             imageVersion = if (a.image == ancien?.image) ancien?.imageVersion else null,
         )
         base.stock().enregistrerArticle(entite)
-        file.enregistrer("/stock/items/$id", "/stock/items", id, entite.versServeur())
+        // Modifier un article n'envoie pas sa quantité : elle écraserait les entrées et sorties des autres.
+        file.enregistrer("/stock/items/$id", "/stock/items", id, entite.versServeur().apply { if (ancien != null) remove("quantity") })
         changerDImage("/stock/items/$id/image", ancien?.image, ancien?.imageVersion, a.image)
         return id
     }
@@ -138,17 +140,23 @@ class DepotStock(private val base: BaseLocale, private val file: FileDEnvoi) {
         file.appel("DELETE", "/stock/items/$id")
     }
 
-    /** « + » et « − » : jamais sous zéro, et l'historique le garde. */
-    suspend fun ajuster(id: String, delta: Int) {
-        val avant = base.stock().article(id)?.quantite ?: return
-        val reel = (avant + delta).coerceAtLeast(0) - avant
+    /**
+     * Déclarer une entrée : combien (au moins 1), et pourquoi si on veut.
+     * L'historique de l'article la garde, avec sa raison.
+     */
+    suspend fun entree(id: String, combien: Int, note: String?) {
+        if (combien < 1) return
+        base.stock().article(id) ?: return
+        val raison = note?.trim()?.takeIf { it.isNotEmpty() }
+        val quand = maintenant()
         base.withTransaction {
-            base.stock().ajuster(id, delta, maintenant())
-            if (reel != 0) {
-                base.stock().ajouterMouvements(listOf(StockMouvementEntite(nouvelId(), id, reel, null, maintenant())))
-            }
+            base.stock().ajuster(id, combien, quand)
+            base.stock().ajouterMouvements(listOf(StockMouvementEntite(nouvelId(), id, combien, raison, quand)))
         }
-        file.appel("POST", "/stock/items/$id/adjust", JSONObject().put("delta", delta))
+        file.appel(
+            "POST", "/stock/items/$id/adjust",
+            JSONObject().put("delta", combien).apply { raison?.let { put("note", it) } },
+        )
     }
 
     // ── Groupes ────────────────────────────────────────────────────────

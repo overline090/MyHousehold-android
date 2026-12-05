@@ -350,6 +350,7 @@ private fun FoyerInstalle() {
                             key = "article-${id ?: "nouveau"}",
                             factory = ModeleArticle.fabrique(
                                 conteneur.stock,
+                                depot,
                                 id,
                                 entreeArticle.arguments?.getString("tableau"),
                                 entreeArticle.arguments?.getString("code"),

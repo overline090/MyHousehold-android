@@ -110,16 +110,20 @@ fun EcranSortie(modele: ModeleStock, onFerme: () -> Unit, modifier: Modifier = M
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        if (pris > 0) {
-                            Compteur(
-                                valeur = pris,
+                    }
+                    if (pris > 0) {
+                        // Combien : on le tape (au moins 1, jamais plus que le stock).
+                        var texte by remember(article.id) { mutableStateOf(pris.toString()) }
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                            Text("Combien", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                            ChampQuantite(
+                                texte = texte,
+                                onTexte = { t ->
+                                    texte = t
+                                    t.toIntOrNull()?.let { modele.fixer(article, it) }
+                                },
+                                plafond = article.quantite,
                                 nom = article.nom,
-                                enAlerte = false,
-                                actif = true,
-                                moinsPossible = true,
-                                plusPossible = pris < article.quantite,
-                                sousLeChiffre = null,
-                                onAjuster = { modele.changer(article, it) },
                             )
                         }
                     }

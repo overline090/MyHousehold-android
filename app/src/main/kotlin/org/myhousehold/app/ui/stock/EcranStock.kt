@@ -29,7 +29,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.automirrored.outlined.Login
+import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Outbox
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -49,8 +50,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -65,9 +64,10 @@ import org.myhousehold.core.peremptionEnClair
 
 /**
  * Le plugin Gestion de stock : les tableaux en haut, les articles du
- * tableau choisi dessous, rangés par groupe. Chaque carte a « Retirer » :
- * une sortie en un geste, avec une note. Ajouter du stock se fait dans la
- * fiche de l'article.
+ * tableau choisi dessous, rangés par groupe. Chaque carte a « Entrée » et
+ * « Sortie » : chacune se déclare, avec sa quantité (au moins 1) et, si
+ * on veut, sa raison. Une carte qui demande d'agir prend la couleur de
+ * son état : rouge à racheter ou périmé, ambre bientôt périmé.
  */
 @Composable
 fun EcranStock(
@@ -80,7 +80,7 @@ fun EcranStock(
     val etat by modele.etat.collectAsStateWithLifecycle()
     var tableauEnEdition by remember { mutableStateOf<TableauDeStock?>(null) }
     var nouveauTableau by remember { mutableStateOf(false) }
-    var aRetirer by remember { mutableStateOf<ArticleDeStock?>(null) }
+    var mouvement by remember { mutableStateOf<Pair<ArticleDeStock, SensDuMouvement>?>(null) }
     var scanner by remember { mutableStateOf(false) }
     var codeInconnu by remember { mutableStateOf<String?>(null) }
     var codeALier by remember { mutableStateOf<String?>(null) }
@@ -168,7 +168,7 @@ fun EcranStock(
                             article = article,
                             etat = etat,
                             onOuvrir = { onOuvrirArticle(article.id) },
-                            onRetirer = { aRetirer = article },
+                            onMouvement = { sens -> mouvement = article to sens },
                         )
                     }
                 }
@@ -194,7 +194,7 @@ fun EcranStock(
             onLu = { code ->
                 scanner = false
                 val article = etat.articles.firstOrNull { it.codeBarres == code }
-                if (article != null && etat.peutFaire) aRetirer = article else if (article == null) codeInconnu = code
+                if (article != null && etat.peutFaire) mouvement = article to SensDuMouvement.SORTIE else if (article == null) codeInconnu = code
             },
             onFermer = { scanner = false },
         )
@@ -265,11 +265,14 @@ fun EcranStock(
         )
     }
 
-    aRetirer?.let { article ->
-        FeuilleRetrait(
-            article = article,
-            onRetirer = { combien, note -> modele.retirer(article, combien, note) },
-            onFermer = { aRetirer = null },
+    mouvement?.let { (article, sens) ->
+        // L'article à jour : une autre entrée a pu passer entre-temps.
+        val actuel = etat.articles.firstOrNull { it.id == article.id } ?: article
+        FeuilleMouvement(
+            article = actuel,
+            sens = sens,
+            onDeclarer = { combien, raison -> modele.declarer(actuel, sens, combien, raison) },
+            onFermer = { mouvement = null },
         )
     }
 
@@ -372,16 +375,30 @@ private fun TitreDeGroupe(nom: String, couleur: String) {
     }
 }
 
-/** Une carte : l'article, sa quantité, et « Retirer ». */
+/** Une carte : l'article, sa quantité, « Entrée » et « Sortie ». */
 @Composable
 private fun LigneArticle(
     article: ArticleDeStock,
     etat: EtatStock,
     onOuvrir: () -> Unit,
-    onRetirer: () -> Unit,
+    onMouvement: (SensDuMouvement) -> Unit,
 ) {
     val sousTitre = article.peremption?.let { peremptionEnClair(it, etat.aujourdHui) }
-    CarteFoyer(modifier = Modifier.clickable(onClick = onOuvrir)) {
+    val rouge = article.aRacheter || article.perime(etat.aujourdHui)
+    val ambre = !rouge && article.bientotPerime(etat.aujourdHui)
+    CarteFoyer(
+        modifier = Modifier.clickable(onClick = onOuvrir),
+        couleurBordure = when {
+            rouge -> MaterialTheme.colorScheme.error.copy(alpha = 0.55f)
+            ambre -> couleurAlerte().copy(alpha = 0.55f)
+            else -> MaterialTheme.colorScheme.outline
+        },
+        couleurFond = when {
+            rouge -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f)
+            ambre -> couleurAlerte().copy(alpha = 0.08f)
+            else -> MaterialTheme.colorScheme.surface
+        },
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             VignetteStock(article.icone, article.couleur, image = article.image)
             Column(modifier = Modifier.weight(1f).padding(start = 14.dp)) {
@@ -412,54 +429,17 @@ private fun LigneArticle(
                 }
             }
             if (etat.peutFaire) {
-                OutlinedIconButton(onClick = onRetirer, enabled = article.quantite > 0, modifier = Modifier.size(44.dp)) {
-                    Icon(Icons.Outlined.Download, contentDescription = "Retirer : ${article.nom}", tint = MaterialTheme.colorScheme.primary)
+                OutlinedIconButton(onClick = { onMouvement(SensDuMouvement.ENTREE) }, modifier = Modifier.size(44.dp)) {
+                    Icon(Icons.AutoMirrored.Outlined.Login, contentDescription = "Entrée : ${article.nom}", tint = MaterialTheme.colorScheme.primary)
+                }
+                OutlinedIconButton(
+                    onClick = { onMouvement(SensDuMouvement.SORTIE) },
+                    enabled = article.quantite > 0,
+                    modifier = Modifier.padding(start = 6.dp).size(44.dp),
+                ) {
+                    Icon(Icons.AutoMirrored.Outlined.Logout, contentDescription = "Sortie : ${article.nom}")
                 }
             }
         }
-    }
-}
-
-/** « − 3 + », et dessous le minimum s'il y en a un. */
-@Composable
-fun Compteur(
-    valeur: Int,
-    nom: String,
-    enAlerte: Boolean,
-    actif: Boolean,
-    moinsPossible: Boolean,
-    plusPossible: Boolean,
-    sousLeChiffre: String?,
-    onAjuster: (Int) -> Unit,
-) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            BoutonPetit("−", "Une de moins : $nom", actif && moinsPossible) { onAjuster(-1) }
-            Text(
-                valeur.toString(),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = if (enAlerte) couleurAlerte() else MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.width(40.dp),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            )
-            BoutonPetit("+", "Une de plus : $nom", actif && plusPossible) { onAjuster(1) }
-        }
-        if (sousLeChiffre != null) {
-            Text(sousLeChiffre, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-@Composable
-private fun BoutonPetit(texte: String, description: String, actif: Boolean, onClick: () -> Unit) {
-    OutlinedButton(
-        onClick = onClick,
-        enabled = actif,
-        shape = RoundedCornerShape(10.dp),
-        contentPadding = PaddingValues(0.dp),
-        modifier = Modifier.size(40.dp).semantics { contentDescription = description },
-    ) {
-        Text(texte, style = MaterialTheme.typography.titleMedium)
     }
 }

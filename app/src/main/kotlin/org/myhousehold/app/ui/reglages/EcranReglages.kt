@@ -194,9 +194,9 @@ fun EcranReglages(
                     CarteFoyer {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Retirer en scannant", style = MaterialTheme.typography.bodyLarge)
+                                Text("Sortie en scannant", style = MaterialTheme.typography.bodyLarge)
                                 Text(
-                                    "Ajoute un bouton de scan au Stock : un code-barres ou un QR ouvre « Retirer » pour son article, " +
+                                    "Ajoute un bouton de scan au Stock : un code-barres ou un QR ouvre « Sortie » pour son article, " +
                                         "ou se lie à un article, ou en crée un.",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -12,10 +12,14 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
+import org.myhousehold.app.donnees.DepotFoyer
 import org.myhousehold.app.donnees.DepotStock
+import org.myhousehold.core.Droit
+import org.myhousehold.core.Sortie
 import org.myhousehold.core.ArticleDeStock
 import org.myhousehold.app.ui.commun.ApparenceDIcone
 import org.myhousehold.app.ui.commun.SorteDIcone
@@ -52,6 +56,7 @@ data class EtatArticle(
 /** Nouvel article d'un tableau, ou un article à modifier. */
 class ModeleArticle(
     private val stock: DepotStock,
+    depot: DepotFoyer,
     private val articleId: String?,
     tableauId: String?,
     codeInitial: String? = null,
@@ -63,6 +68,26 @@ class ModeleArticle(
     val historique: StateFlow<List<MouvementDeStock>> =
         (articleId?.let { stock.mouvements(it) } ?: flowOf(emptyList()))
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** L'article tel qu'il est maintenant : son stock change par les entrées et les sorties. */
+    val article: StateFlow<ArticleDeStock?> =
+        (articleId?.let { id -> stock.articles.map { l -> l.firstOrNull { it.id == id } } } ?: flowOf(null))
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Déclarer une entrée ou une sortie demande le droit de faire les tâches. */
+    val peutFaire: StateFlow<Boolean> = depot.moi.map { it?.statut?.permet(Droit.FAIRE_LES_TACHES) ?: true }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun declarer(sens: SensDuMouvement, combien: Int, raison: String) {
+        val a = article.value ?: return
+        if (combien < 1) return
+        viewModelScope.launch {
+            when (sens) {
+                SensDuMouvement.ENTREE -> stock.entree(a.id, combien, raison)
+                SensDuMouvement.SORTIE -> stock.sortie(Sortie(mapOf(a.id to combien.coerceAtMost(a.quantite)), raison))
+            }
+        }
+    }
 
     init {
         viewModelScope.launch {
@@ -140,7 +165,7 @@ class ModeleArticle(
     }
 
     companion object {
-        fun fabrique(stock: DepotStock, articleId: String?, tableauId: String?, code: String? = null): ViewModelProvider.Factory =
-            viewModelFactory { initializer { ModeleArticle(stock, articleId, tableauId, code) } }
+        fun fabrique(stock: DepotStock, depot: DepotFoyer, articleId: String?, tableauId: String?, code: String? = null): ViewModelProvider.Factory =
+            viewModelFactory { initializer { ModeleArticle(stock, depot, articleId, tableauId, code) } }
     }
 }

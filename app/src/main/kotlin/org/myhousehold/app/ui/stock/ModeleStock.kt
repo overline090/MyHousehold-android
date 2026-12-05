@@ -109,10 +109,6 @@ class ModeleStock(private val stock: DepotStock, depot: DepotFoyer) : ViewModel(
         filtre.value = f
     }
 
-    fun ajuster(article: ArticleDeStock, delta: Int) {
-        viewModelScope.launch { stock.ajuster(article.id, delta) }
-    }
-
     fun enregistrerTableau(tableau: TableauDeStock) {
         viewModelScope.launch { choisi.value = stock.enregistrerTableau(tableau) }
     }
@@ -148,12 +144,17 @@ class ModeleStock(private val stock: DepotStock, depot: DepotFoyer) : ViewModel(
         viewModelScope.launch { stock.lierCode(article.id, code) }
     }
 
-    // ── Retirer un article ────────────────────────────────────────────
+    // ── Entrées et sorties d'un article ──────────────────────────────
 
-    /** « Retirer » sur une carte : combien, et une note facultative. */
-    fun retirer(article: ArticleDeStock, combien: Int, note: String) {
-        if (combien <= 0) return
-        viewModelScope.launch { stock.sortie(Sortie(mapOf(article.id to combien), note)) }
+    /** Une entrée ou une sortie déclarée : combien (au moins 1), et pourquoi si on veut. */
+    fun declarer(article: ArticleDeStock, sens: SensDuMouvement, combien: Int, raison: String) {
+        if (combien < 1) return
+        viewModelScope.launch {
+            when (sens) {
+                SensDuMouvement.ENTREE -> stock.entree(article.id, combien, raison)
+                SensDuMouvement.SORTIE -> stock.sortie(Sortie(mapOf(article.id to combien.coerceAtMost(article.quantite)), raison))
+            }
+        }
     }
 
     // ── Déclarer une sortie ───────────────────────────────────────────
@@ -167,13 +168,10 @@ class ModeleStock(private val stock: DepotStock, depot: DepotFoyer) : ViewModel(
         _sortie.value = if (oui) _sortie.value + (article.id to 1) else _sortie.value - article.id
     }
 
-    fun changer(article: ArticleDeStock, delta: Int) {
-        val q = (_sortie.value[article.id] ?: 0) + delta
-        _sortie.value = if (q <= 0) {
-            _sortie.value - article.id
-        } else {
-            _sortie.value + (article.id to q.coerceAtMost(article.quantite.coerceAtLeast(1)))
-        }
+    /** La quantité tapée pour un article coché : au moins 1, jamais plus que le stock. */
+    fun fixer(article: ArticleDeStock, combien: Int) {
+        if (article.id !in _sortie.value) return
+        _sortie.value = _sortie.value + (article.id to combien.coerceIn(1, article.quantite.coerceAtLeast(1)))
     }
 
     fun validerSortie(onFait: () -> Unit) {
