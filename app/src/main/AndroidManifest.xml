@@ -24,6 +24,11 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- Lier l'agenda du foyer à celui du téléphone : demandées seulement
+         quand on active ce réglage. L'app n'y lit et n'y écrit que l'agenda
+         qu'elle a créé, au nom du foyer. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
 
     <application
         android:name=".MyHouseholdApp"

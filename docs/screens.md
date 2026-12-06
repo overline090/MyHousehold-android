@@ -308,6 +308,38 @@ pourquoi. »
 
 Supprimer un compte retire aussi ses événements importés, et le dit avant de le faire.
 
+## 6 bis. Agenda du téléphone
+
+Réglages › Agenda › **Agenda du téléphone** (maquettes : `docs/mockups/agenda-telephone/`).
+Un réglage propre à ce téléphone, natif (pas un plugin), qui marche aussi sans
+serveur.
+
+- **Lier** crée sur le téléphone un agenda local au nom du foyer (« Maison des
+  Dupont »), à sa couleur. Aucun compte : il n'existe que sur ce téléphone, et les
+  apps d'agenda (Google Agenda, Samsung, Outlook…) l'affichent à côté des autres.
+- Avant la demande d'Android, une feuille explique qu'Android ne sait donner
+  l'accès qu'à tous les agendas à la fois, et que l'app ne touche qu'au sien.
+- **Du foyer vers le téléphone** : tous les rendez-vous de l'app y sont copiés.
+- **Du téléphone vers le foyer** : ce qu'on ajoute, change ou supprime dans cet
+  agenda-là est un geste fait dans l'app (envoyé au serveur s'il y en a un).
+  « Privé » sur le téléphone ↔ privé au foyer ; « Ce que j'ajoute sur le
+  téléphone » choisit la visibilité par défaut.
+- **Remis comme avant**, et dit dans « Derniers échanges » : une fois d'une série
+  (elle se change sur le site), un rendez-vous venu d'un autre agenda, ou tout
+  changement sans le droit `MANAGE_APPOINTMENTS` — l'agenda est alors en lecture
+  seule, et l'écran le dit.
+- **Répétitions** : un rendez-vous répété créé sur le téléphone y reste ; le foyer
+  ne garde pas encore de répétition faite ailleurs.
+- **Plus de 3 suppressions d'un coup** : rien ne bouge avant la réponse à « Les
+  supprimer aussi du foyer ? » (notification, et question dans l'app).
+- Synchronisé dès qu'un agenda change sur le téléphone, et au moins tous les quarts
+  d'heure, même app fermée.
+- **Retirer** supprime seulement cet agenda du téléphone. S'il est supprimé depuis
+  les réglages du téléphone, la liaison se coupe et le foyer ne perd rien.
+
+La logique de rapprochement (`core/…/AgendaDuTelephone.kt`) est testée sans
+téléphone ; l'app n'y fait que lire et écrire l'agenda.
+
 ## 7. Foyer
 
 Liste des membres : photo, prénom et nom, statut. Avec le droit `MANAGE_MEMBERS`, un

@@ -217,6 +217,10 @@ interface RendezVousDao {
     @Query("SELECT * FROM rendez_vous ORDER BY debut")
     suspend fun tous(): List<RendezVousEntite>
 
+    /** Tous, à chaque changement : l'agenda du téléphone les suit. */
+    @Query("SELECT * FROM rendez_vous ORDER BY debut")
+    fun fluxDeTous(): Flow<List<RendezVousEntite>>
+
     @Query("SELECT * FROM rendez_vous WHERE id = :id")
     suspend fun parId(id: String): RendezVousEntite?
 }

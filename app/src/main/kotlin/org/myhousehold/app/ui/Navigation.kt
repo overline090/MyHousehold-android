@@ -51,6 +51,8 @@ import org.myhousehold.app.ui.foyer.EcranFoyer
 import org.myhousehold.app.ui.foyer.EcranInvitation
 import org.myhousehold.app.ui.foyer.ModeleFoyer
 import org.myhousehold.app.ui.reglages.EcranAPropos
+import org.myhousehold.app.ui.reglages.EcranAgendaDuTelephone
+import org.myhousehold.app.ui.reglages.QuestionDesSuppressions
 import org.myhousehold.app.ui.reglages.EcranMiseAJour
 import org.myhousehold.app.ui.reglages.EcranProfil
 import org.myhousehold.app.ui.reglages.EcranRappels
@@ -97,6 +99,7 @@ private const val ROUTE_FORMULAIRE_COMPLETE = "$ROUTE_FORMULAIRE?id={id}&titre={
 private const val ROUTE_RENDEZ_VOUS = "rendez-vous"
 private const val ROUTE_MISE_A_JOUR = "mise-a-jour"
 private const val ROUTE_RAPPELS = "rappels"
+private const val ROUTE_AGENDA_TELEPHONE = "agenda-telephone"
 private const val ROUTE_SORTIE = "stock/sortie"
 private const val ROUTE_ARTICLE = "stock/article"
 private const val ROUTE_ARTICLE_COMPLETE = "$ROUTE_ARTICLE?id={id}&tableau={tableau}&code={code}"
@@ -176,6 +179,16 @@ private fun FoyerInstalle() {
         conteneur.tacheDemandee.value = null
         navigation.navigate("$ROUTE_FICHE/$id")
     }
+
+    // La notification « rendez-vous supprimés sur le téléphone » ouvre l'écran de l'agenda.
+    val agendaDemande by conteneur.agendaTelephoneDemande.collectAsStateWithLifecycle()
+    LaunchedEffect(agendaDemande, grapheEnPlace) {
+        if (!agendaDemande || !grapheEnPlace) return@LaunchedEffect
+        conteneur.agendaTelephoneDemande.value = false
+        navigation.navigate(ROUTE_AGENDA_TELEPHONE) { launchSingleTop = true }
+    }
+    // Des suppressions en masse faites sur le téléphone attendent une réponse, où qu'on soit.
+    QuestionDesSuppressions()
 
     // Onglets et entrées du volet partagent la même façon d'y aller : une
     // seule copie de chaque écran dans la pile, l'état retrouvé au retour.
@@ -443,7 +456,12 @@ private fun FoyerInstalle() {
                             onOuvrirProfil = { navigation.navigate(EntreeDuVolet.PROFIL.route) },
                             onMiseAJour = { navigation.navigate(ROUTE_MISE_A_JOUR) },
                             onRappels = { navigation.navigate(ROUTE_RAPPELS) },
+                            onAgendaTelephone = { navigation.navigate(ROUTE_AGENDA_TELEPHONE) },
                         )
+                    }
+
+                    composable(ROUTE_AGENDA_TELEPHONE) {
+                        EcranAgendaDuTelephone(onFerme = { navigation.popBackStack() })
                     }
 
                     composable(ROUTE_RAPPELS) {

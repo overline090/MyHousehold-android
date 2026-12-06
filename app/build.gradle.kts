@@ -16,8 +16,8 @@ android {
         // de date qu'on utilise sans acrobaties.
         minSdk = 26
         targetSdk = 35
-        versionCode = 12
-        versionName = "0.12.1"
+        versionCode = 13
+        versionName = "0.13.0"
     }
 
     // Une seule clé pour toute la vie de l'app : Android refuse une mise
@@ -113,6 +113,7 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.datastore.preferences)
+    implementation(libs.androidx.work.runtime)
 
     implementation(libs.okhttp)
     implementation(libs.zxing.android.embedded)

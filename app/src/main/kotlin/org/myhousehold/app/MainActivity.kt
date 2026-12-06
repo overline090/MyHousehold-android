@@ -36,13 +36,16 @@ class MainActivity : ComponentActivity() {
         lireLaDemande(intent)
     }
 
-    /** Une notification de rappel ouvre sa tâche. */
+    /** Une notification de rappel ouvre sa tâche ; celle de l'agenda du téléphone, son écran. */
     private fun lireLaDemande(intent: Intent?) {
         intent?.getStringExtra(EXTRA_TACHE)?.let { conteneur.tacheDemandee.value = it }
         intent?.removeExtra(EXTRA_TACHE)
+        if (intent?.getBooleanExtra(EXTRA_AGENDA, false) == true) conteneur.agendaTelephoneDemande.value = true
+        intent?.removeExtra(EXTRA_AGENDA)
     }
 
     companion object {
         const val EXTRA_TACHE = "tache"
+        const val EXTRA_AGENDA = "agenda_telephone"
     }
 }

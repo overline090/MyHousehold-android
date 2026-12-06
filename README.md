@@ -25,6 +25,9 @@ Quand un serveur arrive, l'app lui transmet ce qu'elle a déjà — on ne ressai
 - Cocher une tâche en deux tapes, depuis la liste, **sans ouvrir de détail**.
 - Refaire une tâche de fond en un geste, et voir le temps écoulé en gros.
 - Montrer l'agenda du foyer, incluant les événements importés des agendas personnels.
+- **Lier l'agenda du foyer à celui du téléphone**, dans les deux sens : un agenda au
+  nom du foyer apparaît dans Google Agenda, Samsung, Outlook…, et ce qu'on y change
+  revient au foyer. Sans compte, et sans serveur s'il le faut.
 - **Fonctionner sans réseau** et se réconcilier ensuite.
 - **Fonctionner sans serveur du tout**, et en adopter un plus tard.
 - **Détecter ses propres mises à jour** et les télécharger, puisqu'elle est d'abord

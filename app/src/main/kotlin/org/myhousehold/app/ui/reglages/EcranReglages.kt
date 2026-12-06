@@ -37,6 +37,9 @@ import org.myhousehold.app.donnees.DepotStock
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.SwapHoriz
 import org.myhousehold.core.enClair
 
 @Composable
@@ -45,6 +48,7 @@ fun EcranReglages(
     onOuvrirProfil: () -> Unit,
     onMiseAJour: () -> Unit,
     onRappels: () -> Unit,
+    onAgendaTelephone: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val etat by modele.etat.collectAsStateWithLifecycle()
@@ -57,6 +61,7 @@ fun EcranReglages(
     val rappelsActifs by preferences.rappelsActifs.collectAsStateWithLifecycle()
     val rappels by preferences.rappels.collectAsStateWithLifecycle()
     val joursAVenir by preferences.joursAVenir.collectAsStateWithLifecycle()
+    val agendaTelephone by LocalContext.current.conteneur.agendaTelephone.etat.collectAsStateWithLifecycle()
 
     Column(modifier = modifier.fillMaxSize()) {
         EnTete(titre = "Réglages")
@@ -140,6 +145,38 @@ fun EcranReglages(
                         ) {
                             Text(libelle, maxLines = 1)
                         }
+                    }
+                }
+            }
+
+            item { TitreDeSection("Agenda") }
+            item {
+                CarteFoyer(modifier = Modifier.clickable(onClick = onAgendaTelephone)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Outlined.SwapHoriz,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Agenda du téléphone", style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                "Les rendez-vous du foyer dans Google Agenda, Samsung, Outlook…",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            when {
+                                !agendaTelephone.actif -> "Non lié"
+                                agendaTelephone.erreur != null -> "Lié · pas à jour"
+                                else -> "Lié · à jour"
+                            },
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (agendaTelephone.actif) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
             }
