@@ -152,6 +152,20 @@ class Synchronisation(
         return jetons.acces
     }
 
+    /**
+     * Un appel en direct, hors de la file : pour ce qui n'a de sens qu'en
+     * ligne (créer une invitation). Rend null sans serveur lié ; une
+     * coupure lève une `IOException`, une session fermée rend un 401.
+     */
+    suspend fun direct(methode: String, chemin: String, corps: String? = null): ReponseBrute? {
+        val api = liaison.api() ?: return null
+        return try {
+            appeler(api, methode, chemin, corps)
+        } catch (e: SessionPerdue) {
+            ReponseBrute(401, "")
+        }
+    }
+
     /** Un appel, avec un second essai si le jeton d'accès a expiré entre-temps. */
     private suspend fun appeler(api: ApiServeur, methode: String, chemin: String, corps: String? = null): ReponseBrute {
         val reponse = api.appel(methode, chemin, corps, jeton(api))

@@ -80,7 +80,7 @@ val COULEURS_DE_STOCK = listOf(
 /** « Avril 2027 », « Périment dans 9 jours », « Périmée depuis 2 jours ». */
 data class PeremptionEnClair(val texte: String, val alerte: Boolean)
 
-private val MOIS = listOf(
+internal val MOIS = listOf(
     "janvier", "février", "mars", "avril", "mai", "juin",
     "juillet", "août", "septembre", "octobre", "novembre", "décembre",
 )

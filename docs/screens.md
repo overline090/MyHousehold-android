@@ -310,8 +310,27 @@ Supprimer un compte retire aussi ses événements importés, et le dit avant de 
 
 ## 7. Foyer
 
-Liste des membres : photo, prénom et nom, statut. Avec le droit `MANAGE_MEMBERS` :
-inviter (génère un code partageable) et changer le statut d'un membre.
+Liste des membres : photo, prénom et nom, statut. Avec le droit `MANAGE_MEMBERS`, un
+« + » en haut ajoute quelqu'un au foyer (maquettes : `docs/mockups/inviter/`) :
+
+- **Son statut** : on choisit parmi les statuts du serveur, chacun résumé par ses
+  droits (« Tous les droits », « Gère les tâches et les rendez-vous », « Fait les
+  tâches », « Consulte seulement »). Par défaut, le premier qui gère les tâches sans
+  administrer — « Adulte » dans un foyer neuf.
+- **Créer le code** ouvre l'écran **Invitation** : un QR code, le code en gros
+  (`K7QM-2XPA`), le statut et la date d'expiration (7 jours, une personne). Le QR code
+  est celui du serveur avec le code en plus
+  (`myhousehold://serveur?adresse=…&empreinte=…&invitation=…`) : la personne fait
+  « Scanner le QR code du serveur » dans l'app, qui vérifie le serveur et ouvre la
+  création du compte, **code déjà rempli**. « Partager » envoie l'adresse du serveur
+  et le code à qui n'est pas à côté ; « Copier le code » le met dans le presse-papiers.
+- **Invitations en cours** : sous les membres, chaque code encore utilisable, avec son
+  QR code et « Annuler l'invitation ».
+- **Foyer sans serveur** : le « + » explique qu'il faut un serveur pour ajouter
+  quelqu'un, et propose « Lier un serveur ».
+
+Une invitation n'existe que sur le serveur : hors ligne, l'écran le dit au lieu de la
+mettre en file d'attente. Changer le statut d'un membre se fait sur le site.
 
 Le statut dit ce que la personne peut faire. **Les statuts eux-mêmes, et leurs
 droits, se configurent depuis l'interface web du serveur** — l'écran le dit en une

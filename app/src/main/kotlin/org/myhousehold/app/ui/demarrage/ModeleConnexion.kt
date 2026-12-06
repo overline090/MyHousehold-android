@@ -28,7 +28,10 @@ import org.myhousehold.core.adresseDepuisSaisie
 import org.myhousehold.core.lienServeurDepuisQr
 
 /** Où mène un serveur vérifié. */
-enum class Suite { CHOIX_DU_COMPTE, PREMIER_COMPTE, REPRISE, REPRISE_ENVOYEE }
+enum class Suite { CHOIX_DU_COMPTE, PREMIER_COMPTE, REPRISE, REPRISE_ENVOYEE,
+    /** Le QR code d'une invitation : droit à la création du compte, le code rempli. */
+    INVITATION,
+}
 
 data class EtatConnexion(
     val enCours: Boolean = false,
@@ -39,6 +42,8 @@ data class EtatConnexion(
     val verifie: Sondage? = null,
     /** Code d'appariement venu du QR code de l'assistant. */
     val code: String? = null,
+    /** Code d'invitation venu du QR code affiché par un membre du foyer. */
+    val invitation: String? = null,
     val suite: Suite? = null,
     val reprise: ResumeDeReprise? = null,
     /** Prénom et nom du profil local, repris pour le compte. */
@@ -69,7 +74,7 @@ class ModeleConnexion(application: Application) : AndroidViewModel(application) 
     val etat: StateFlow<EtatConnexion> = _etat.asStateFlow()
 
     /** Un serveur trouvé sur le Wi-Fi. */
-    fun seConnecter(adresse: AdresseServeur) = joindre(adresse, empreinteAttendue = null, code = null)
+    fun seConnecter(adresse: AdresseServeur) = joindre(adresse, empreinteAttendue = null, code = null, invitation = null)
 
     /** Une adresse tapée : faux si elle n'est pas lisible. */
     fun seConnecterA(saisie: String): Boolean {
@@ -80,14 +85,14 @@ class ModeleConnexion(application: Application) : AndroidViewModel(application) 
             }
             return false
         }
-        joindre(adresse, empreinteAttendue = null, code = null)
+        joindre(adresse, empreinteAttendue = null, code = null, invitation = null)
         return true
     }
 
     /** Le contenu d'un QR code : faux s'il n'est pas celui d'un serveur MyHousehold. */
     fun qrCodeLu(texte: String): Boolean {
         val lien = lienServeurDepuisQr(texte) ?: return false
-        joindre(lien.adresse, empreinteAttendue = lien.empreinte, code = lien.code)
+        joindre(lien.adresse, empreinteAttendue = lien.empreinte, code = lien.code, invitation = lien.invitation)
         return true
     }
 
@@ -157,8 +162,8 @@ class ModeleConnexion(application: Application) : AndroidViewModel(application) 
 
     // ── Joindre le serveur ─────────────────────────────────────────────
 
-    private fun joindre(adresse: AdresseServeur, empreinteAttendue: String?, code: String?) {
-        _etat.value = EtatConnexion(enCours = true, code = code)
+    private fun joindre(adresse: AdresseServeur, empreinteAttendue: String?, code: String?, invitation: String?) {
+        _etat.value = EtatConnexion(enCours = true, code = code, invitation = invitation)
         viewModelScope.launch {
             when (val resultat = client.sonder(adresse)) {
                 is ResultatSondage.Trouve -> {
@@ -216,6 +221,8 @@ class ModeleConnexion(application: Application) : AndroidViewModel(application) 
                         "Ce serveur est en cours d’installation. Suivez sa page web : elle affichera " +
                             "le QR code à scanner.",
                     )
+                } else if (_etat.value.invitation != null) {
+                    Suite.INVITATION
                 } else {
                     Suite.CHOIX_DU_COMPTE
                 }

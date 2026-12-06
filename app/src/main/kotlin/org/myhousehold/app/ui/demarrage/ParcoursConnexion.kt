@@ -48,6 +48,7 @@ fun ParcoursConnexion(
             Suite.PREMIER_COMPTE -> PREMIER
             Suite.REPRISE -> REPRISE
             Suite.REPRISE_ENVOYEE -> REPRISE_ENVOYEE
+            Suite.INVITATION -> CREER
             null -> return@LaunchedEffect
         }
         navigation.navigate(route) {

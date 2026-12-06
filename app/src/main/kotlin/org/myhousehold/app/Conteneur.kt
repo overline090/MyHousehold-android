@@ -3,6 +3,7 @@ package org.myhousehold.app
 import android.content.Context
 import org.myhousehold.app.donnees.BaseLocale
 import org.myhousehold.app.donnees.DepotFoyer
+import org.myhousehold.app.donnees.DepotInvitations
 import org.myhousehold.app.donnees.DepotStock
 import org.myhousehold.app.donnees.FileDEnvoi
 import org.myhousehold.app.donnees.Synchronisation
@@ -30,6 +31,7 @@ class Conteneur(contexte: Context) {
     val synchro: Synchronisation = Synchronisation(contexte, base, liaison, file)
     val misesAJour: MisesAJour = MisesAJour(contexte, liaison)
     val rappels: Rappels = Rappels(contexte, base, preferences)
+    val invitations: DepotInvitations = DepotInvitations(synchro, liaison)
 
     /** La tâche qu'une notification demande d'ouvrir ; l'écran la remet à `null`. */
     val tacheDemandee = MutableStateFlow<String?>(null)

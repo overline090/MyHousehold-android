@@ -44,6 +44,7 @@ import kotlinx.datetime.LocalDate
 import org.myhousehold.app.ui.commun.CarteFoyer
 import org.myhousehold.app.ui.commun.ChampDate
 import org.myhousehold.app.ui.commun.TitreDeSection
+import org.myhousehold.core.codeDInvitationLisible
 
 private val MOTIF_IDENTIFIANT = Regex("^[a-z0-9][a-z0-9._-]{2,31}$")
 
@@ -128,7 +129,8 @@ fun EcranCreerCompte(
     onRetour: () -> Unit,
 ) {
     val etat by modele.etat.collectAsStateWithLifecycle()
-    var invitation by rememberSaveable { mutableStateOf("") }
+    // Arrivé par le QR code d'une invitation : le code est déjà là.
+    var invitation by rememberSaveable { mutableStateOf(etat.invitation?.let(::codeDInvitationLisible).orEmpty()) }
     var prenom by rememberSaveable { mutableStateOf(etat.prenom) }
     var nom by rememberSaveable { mutableStateOf(etat.nom) }
     var naissance by rememberSaveable { mutableStateOf("") }

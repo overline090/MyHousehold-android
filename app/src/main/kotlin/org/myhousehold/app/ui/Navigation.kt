@@ -48,6 +48,7 @@ import org.myhousehold.app.ui.agenda.ModeleAgenda
 import org.myhousehold.app.ui.agenda.ModeleRendezVous
 import org.myhousehold.app.ui.demarrage.ParcoursConnexion
 import org.myhousehold.app.ui.foyer.EcranFoyer
+import org.myhousehold.app.ui.foyer.EcranInvitation
 import org.myhousehold.app.ui.foyer.ModeleFoyer
 import org.myhousehold.app.ui.reglages.EcranAPropos
 import org.myhousehold.app.ui.reglages.EcranMiseAJour
@@ -100,6 +101,8 @@ private const val ROUTE_SORTIE = "stock/sortie"
 private const val ROUTE_ARTICLE = "stock/article"
 private const val ROUTE_ARTICLE_COMPLETE = "$ROUTE_ARTICLE?id={id}&tableau={tableau}&code={code}"
 /** Un article à lire : son stock, ses entrées et sorties, son code-barres. */
+private const val ROUTE_INVITATION = "foyer/invitation"
+private const val ROUTE_INVITATION_COMPLETE = "$ROUTE_INVITATION/{id}"
 private const val ROUTE_FICHE_ARTICLE = "stock/fiche"
 private const val ROUTE_FICHE_ARTICLE_COMPLETE = "$ROUTE_FICHE_ARTICLE/{id}"
 private const val ROUTE_RENDEZ_VOUS_COMPLETE = "$ROUTE_RENDEZ_VOUS?id={id}&titre={titre}&jour={jour}"
@@ -188,7 +191,8 @@ private fun FoyerInstalle() {
     // l'on change d'onglet par inadvertance.
     val barreVisible = destinationCourante != null &&
         !estSur(ROUTE_FORMULAIRE_COMPLETE) && !estSur(ROUTE_RENDEZ_VOUS_COMPLETE) && !estSur(ROUTE_FICHE_COMPLETE) &&
-        !estSur(ROUTE_CONNEXION) && !estSur(ROUTE_SORTIE) && !estSur(ROUTE_ARTICLE_COMPLETE) && !estSur(ROUTE_FICHE_ARTICLE_COMPLETE)
+        !estSur(ROUTE_CONNEXION) && !estSur(ROUTE_SORTIE) && !estSur(ROUTE_ARTICLE_COMPLETE) && !estSur(ROUTE_FICHE_ARTICLE_COMPLETE) &&
+        !estSur(ROUTE_INVITATION_COMPLETE)
 
     // La barre du foyer, vert foncé, coiffe les écrans principaux ; les
     // écrans qu'on ouvre depuis eux ont leur propre barre, avec le retour.
@@ -346,8 +350,35 @@ private fun FoyerInstalle() {
 
                     composable(EntreeDuVolet.FOYER.route) {
                         val modele: ModeleFoyer =
-                            viewModel(factory = ModeleFoyer.fabrique(depot, conteneur.base))
-                        EcranFoyer(modele = modele)
+                            viewModel(factory = ModeleFoyer.fabrique(depot, conteneur.base, conteneur.invitations))
+                        EcranFoyer(
+                            modele = modele,
+                            onOuvrirInvitation = { id -> navigation.navigate("$ROUTE_INVITATION/$id") },
+                            onLierUnServeur = { navigation.navigate(ROUTE_CONNEXION) },
+                        )
+                    }
+
+                    composable(
+                        route = ROUTE_INVITATION_COMPLETE,
+                        arguments = listOf(navArgument("id") { type = NavType.StringType }),
+                    ) { entreeInvitation ->
+                        // Le même modèle que l'écran Foyer : l'invitation vient d'y être créée ou listée.
+                        val parent = remember(entreeInvitation) { navigation.getBackStackEntry(EntreeDuVolet.FOYER.route) }
+                        val modele: ModeleFoyer = viewModel(
+                            viewModelStoreOwner = parent,
+                            factory = ModeleFoyer.fabrique(depot, conteneur.base, conteneur.invitations),
+                        )
+                        val etatFoyer by modele.etat.collectAsStateWithLifecycle()
+                        val etatInvitations by modele.invitations.collectAsStateWithLifecycle()
+                        val id = entreeInvitation.arguments?.getString("id").orEmpty()
+                        val invitation = etatInvitations.invitations.firstOrNull { it.id == id }
+                        EcranInvitation(
+                            invitation = invitation,
+                            nomDuFoyer = etatFoyer.foyer?.nom.orEmpty(),
+                            lienQr = invitation?.let { modele.lienQr(it.code) },
+                            adresseDuServeur = modele.adresseDuServeur(),
+                            onFerme = { navigation.popBackStack() },
+                        )
                     }
 
                     composable(EntreeDuVolet.STOCK.route) {

@@ -2,6 +2,7 @@ package org.myhousehold.core
 
 import java.net.URI
 import java.net.URLDecoder
+import java.net.URLEncoder
 
 /** Le port HTTPS du serveur sur le réseau de la maison. */
 const val PORT_LOCAL_PAR_DEFAUT = 3443
@@ -17,12 +18,28 @@ value class AdresseServeur(val url: String) {
  * `myhousehold://serveur?adresse=…&empreinte=…&code=…`.
  *
  * Avec l'empreinte entière, l'app vérifie le serveur sans rien demander.
+ * Le QR code d'une invitation, affiché par un membre sur son téléphone,
+ * porte en plus `invitation=…` : la personne invitée arrive directement
+ * sur la création de son compte, le code déjà rempli.
  */
 data class LienServeur(
     val adresse: AdresseServeur,
     val empreinte: String,
     val code: String?,
+    val invitation: String? = null,
 )
+
+/** Le QR code d'une invitation : celui du serveur, et le code. */
+fun lienDInvitation(adresse: AdresseServeur, empreinte: String, code: String): String =
+    "myhousehold://serveur?adresse=" + URLEncoder.encode(adresse.url, Charsets.UTF_8) +
+        "&empreinte=" + empreinte.lowercase() + "&invitation=" + normaliserCodeDInvitation(code)
+
+/** Comme le serveur : majuscules, sans espaces ni tirets. */
+fun normaliserCodeDInvitation(saisie: String): String = saisie.uppercase().replace(Regex("[\\s-]"), "")
+
+/** « K7QM2XPA » se lit « K7QM-2XPA », comme sur le site. */
+fun codeDInvitationLisible(code: String): String =
+    normaliserCodeDInvitation(code).let { if (it.length == 8) it.take(4) + "-" + it.drop(4) else it }
 
 /**
  * Ce qu'on tape : `192.168.1.20`, `maison.mondomaine.fr`,
@@ -68,7 +85,12 @@ fun lienServeurDepuisQr(texte: String): LienServeur? {
         ?.let(::adresseDepuisSaisie)
         ?: return null
     val empreinte = parametres["empreinte"]?.lowercase()?.takeIf { it.matches(SHA256) } ?: return null
-    return LienServeur(adresse, empreinte, parametres["code"]?.takeIf { it.isNotBlank() })
+    return LienServeur(
+        adresse,
+        empreinte,
+        parametres["code"]?.takeIf { it.isNotBlank() },
+        parametres["invitation"]?.let(::normaliserCodeDInvitation)?.takeIf { it.matches(CODE_D_INVITATION) },
+    )
 }
 
 /**
@@ -80,6 +102,9 @@ fun empreinteAffichee(empreinte: String): String =
     empreinte.take(24).uppercase().chunked(4).chunked(3).joinToString("\n") { it.joinToString(" ") }
 
 private val SHA256 = Regex("^[0-9a-f]{64}$")
+
+/** L'alphabet des codes du serveur : ni 0/O, ni 1/I/L. */
+private val CODE_D_INVITATION = Regex("^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6,16}$")
 
 private fun estLocal(hote: String): Boolean {
     if (hote.endsWith(".local") || !hote.contains('.')) return true
