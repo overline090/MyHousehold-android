@@ -5,8 +5,8 @@ const { chromium } = require('playwright');
 // Rend chaque maquette en PNG à la taille d'un téléphone, et signale
 // tout débordement — une maquette qui déborde ment sur ce qu'elle
 // promet.
-const SRC = __dirname;
-const OUT = process.env.SORTIE ?? path.join(__dirname, 'png');
+const SRC = process.env.SOURCE ? path.resolve(process.env.SOURCE) : __dirname;
+const OUT = process.env.SORTIE ?? path.join(SRC, 'png');
 fs.mkdirSync(OUT, { recursive: true });
 
 (async () => {

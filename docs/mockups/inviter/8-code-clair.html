@@ -1,0 +1,91 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>8-code</title>
+<style>:root {
+  --fond: #ffffff;
+  --surface: #ffffff;
+  --douce: #f6faf9;
+  --encre: #0d1211;
+  --encre-douce: #33403c;
+  --gris: #6b7773;
+  --trait: #e3e7e6;
+  --trait-net: #d3d9d7;
+  --accent: #0f766e;
+  --accent-sombre: #115e59;
+  --accent-doux: #e3f3f0;
+  --accent-trait: #a7d9d1;
+  --accent-encre: #ffffff;
+  --alerte: #b45309;
+  --alerte-fond: #fdf0e1;
+  --alerte-encre: #6b3c09;
+  --rouge: #dc2626;
+  --rouge-doux: #fdecec;
+  --rouge-trait: #f5c2c2;
+  --ligne-rouge: #fdf1f1;
+  --ligne-ambre: #fdf6ea;
+  --rail: #0f3d39;
+  --rail-actif: #1f5d56;
+  --rail-encre: #9fc9c3;
+  --voile: rgba(13,18,17,.4);
+}
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+* { box-sizing: border-box; }
+body { margin:0; width:390px; height:844px; overflow:hidden; font-family:Inter,system-ui,sans-serif; color:var(--encre);
+  background:var(--fond); display:flex; flex-direction:column; line-height:1.4; position:relative; font-size:15px; }
+.statut { flex:none; height:28px; background:var(--rail); color:#fff; font-size:12px; font-weight:600; display:flex; align-items:center; padding:0 18px; justify-content:space-between; }
+.barre { flex:none; height:56px; background:var(--rail); color:#fff; display:flex; align-items:center; gap:12px; padding:0 10px 0 6px; }
+.barre .ib { width:44px; height:44px; display:flex; align-items:center; justify-content:center; color:#fff; }
+.marque { flex:1; display:flex; align-items:center; gap:10px; font-weight:600; font-size:15px; min-width:0; }
+.logo { width:30px; height:30px; border-radius:7px; background:var(--accent); color:var(--accent-encre); display:flex; align-items:center; justify-content:center; flex:none; }
+.avatar { width:34px; height:34px; border-radius:50%; background:#0d9488; color:#fff; font-size:13px; font-weight:700; display:flex; align-items:center; justify-content:center; flex:none; }
+.tete { flex:none; display:flex; align-items:center; gap:10px; padding:16px 16px 10px; }
+.tete h1 { flex:1; margin:0; font-size:24px; font-weight:700; letter-spacing:-.01em; display:flex; align-items:center; gap:12px; min-width:0; }
+.carre { width:44px; height:44px; border:1px solid var(--trait-net); border-radius:6px; display:flex; align-items:center; justify-content:center; color:var(--encre-douce); background:var(--surface); flex:none; }
+.carre.plein { background:var(--accent); border-color:var(--accent); color:var(--accent-encre); }
+.corps { flex:1; overflow:hidden; padding:0 16px 16px; display:flex; flex-direction:column; }
+.onglets { flex:none; height:64px; display:flex; background:var(--surface); border-top:1px solid var(--trait); }
+.onglets div { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-size:12px; color:var(--gris); position:relative; }
+.onglets div.actif { color:var(--accent); font-weight:600; }
+.onglets div.actif::before { content:''; position:absolute; top:0; left:28%; right:28%; height:3px; background:var(--accent); border-radius:0 0 2px 2px; }
+.section { font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--gris); margin:14px 0 6px; display:flex; justify-content:space-between; }
+.rang { display:flex; align-items:center; gap:12px; padding:11px 10px; border-bottom:1px solid var(--trait); }
+.rang.rouge { background:var(--ligne-rouge); box-shadow:inset 3px 0 0 var(--rouge); }
+.rang.ambre { background:var(--ligne-ambre); box-shadow:inset 3px 0 0 var(--alerte); }
+.case { width:24px; height:24px; border:2px solid var(--trait-net); border-radius:5px; flex:none; display:flex; align-items:center; justify-content:center; }
+.case.cochee { background:var(--accent); border-color:var(--accent); color:var(--accent-encre); }
+.titre { font-weight:600; }
+.sous { font-size:13px; color:var(--gris); }
+.etq { display:inline-block; padding:2px 7px; border-radius:4px; font-size:12px; font-weight:600; white-space:nowrap; }
+.etq.rouge { background:var(--rouge-doux); color:var(--rouge); }
+.etq.ambre { background:var(--alerte-fond); color:var(--alerte); }
+.etq.neutre { background:var(--douce); color:var(--encre-douce); border:1px solid var(--trait); }
+.vig { flex:none; display:flex; align-items:center; justify-content:center; color:#fff; }
+.bouton { height:44px; padding:0 16px; border:1px solid var(--trait-net); border-radius:6px; background:var(--surface); color:var(--encre);
+  display:inline-flex; align-items:center; justify-content:center; gap:8px; font-weight:500; white-space:nowrap; }
+.bouton.plein { background:var(--accent); border-color:var(--accent); color:var(--accent-encre); font-weight:600; }
+.bouton.contour { border-color:var(--accent); color:var(--accent); font-weight:600; }
+.bouton.danger { border-color:var(--rouge-trait); background:var(--rouge-doux); color:var(--rouge); }
+.muet { color:var(--gris); font-size:13px; }
+.voile { position:absolute; inset:0; background:var(--voile); }
+
+.membre { display:flex; align-items:center; gap:12px; padding:11px 4px; border-bottom:1px solid var(--trait); }
+.pastille { width:40px; height:40px; border-radius:50%; color:#fff; font-weight:700; font-size:14px; display:flex; align-items:center; justify-content:center; flex:none; }
+.code { font-family:ui-monospace,'SF Mono',Menlo,monospace; font-weight:700; letter-spacing:.06em; }
+.g { width:40px; height:40px; border:1px solid var(--trait-net); border-radius:6px; display:flex; align-items:center; justify-content:center; color:var(--encre-douce); background:var(--surface); flex:none; }
+.g.poub { border-color:var(--rouge-trait); background:var(--rouge-doux); color:var(--rouge); }
+.note { margin-top:14px; font-size:14px; color:var(--gris); }
+.feuille { position:absolute; left:0; right:0; bottom:0; background:var(--surface); border-radius:10px 10px 0 0; padding:10px 20px 26px; box-shadow:0 -10px 30px rgba(0,0,0,.2); }
+.poignee { width:36px; height:4px; border-radius:2px; background:var(--trait-net); margin:0 auto 14px; }
+.ft { font-size:19px; font-weight:700; }
+.champ-l { margin:16px 0 6px; font-size:14px; color:var(--encre-douce); }
+.choix { display:flex; align-items:center; gap:12px; padding:10px 12px; border:1px solid var(--trait); border-radius:6px; margin-bottom:6px; }
+.choix.actif { border:2px solid var(--accent); padding:9px 11px; background:var(--accent-doux); }
+.radio { width:20px; height:20px; border-radius:50%; border:2px solid var(--trait-net); flex:none; display:flex; align-items:center; justify-content:center; }
+.choix.actif .radio { border-color:var(--accent); }
+.choix.actif .radio::after { content:''; width:10px; height:10px; border-radius:50%; background:var(--accent); }
+.retour { flex:none; display:flex; align-items:center; gap:6px; padding:12px 8px 0; color:var(--encre-douce); }
+.cadre-qr { align-self:center; background:#fff; padding:10px; border-radius:8px; border:1px solid var(--trait); }
+.cadre-qr svg { width:196px; height:196px; display:block; }
+.grand-code { text-align:center; font-size:30px; margin:12px 0 2px; }
+.etapes { margin:14px 0 0; padding:12px 14px; background:var(--douce); border:1px solid var(--trait); border-radius:8px; font-size:14px; color:var(--encre-douce); }
+.etapes ol { margin:6px 0 0; padding-left:20px; } .etapes li { margin:3px 0; }
+</style></head><body><div class="statut"><span>9:41</span><span>▲ ● ■</span></div><div class="retour"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>Foyer</span></div><div class="tete" style="padding-top:6px"><h1>Invitation</h1></div><div class="corps"><div class="cadre-qr"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 55 55" shape-rendering="crispEdges"><path fill="#ffffff" d="M0 0h55v55H0z"/><path stroke="#000000" d="M1 1.5h7m3 0h3m4 0h3m1 0h1m1 0h1m1 0h4m1 0h3m2 0h2m5 0h1m3 0h7M1 2.5h1m5 0h1m2 0h1m3 0h1m1 0h6m5 0h2m1 0h1m4 0h4m1 0h1m1 0h3m2 0h1m5 0h1M1 3.5h1m1 0h3m1 0h1m1 0h2m2 0h1m2 0h3m2 0h2m1 0h1m1 0h4m1 0h4m2 0h3m1 0h2m1 0h1m2 0h1m1 0h3m1 0h1M1 4.5h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h1m4 0h2m8 0h1m3 0h1m3 0h1m1 0h3m1 0h2m1 0h1m1 0h1m1 0h3m1 0h1M1 5.5h1m1 0h3m1 0h1m1 0h1m1 0h3m2 0h2m1 0h1m3 0h9m6 0h1m2 0h3m3 0h1m1 0h3m1 0h1M1 6.5h1m5 0h1m1 0h2m3 0h2m2 0h1m1 0h2m3 0h1m3 0h1m2 0h1m1 0h3m1 0h3m2 0h1m3 0h1m5 0h1M1 7.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M9 8.5h1m1 0h1m1 0h1m5 0h1m1 0h1m3 0h1m3 0h4m1 0h1m3 0h2m1 0h2M1 9.5h1m1 0h5m2 0h1m1 0h1m4 0h3m4 0h6m1 0h1m3 0h3m1 0h1m2 0h1m2 0h1m1 0h5M1 10.5h1m7 0h2m1 0h1m2 0h1m2 0h1m3 0h5m1 0h5m1 0h1m1 0h1m5 0h3m3 0h2m3 0h1M1 11.5h1m3 0h4m3 0h1m7 0h3m3 0h1m8 0h3m1 0h2m4 0h1m1 0h5M3 12.5h1m1 0h2m1 0h1m2 0h1m3 0h3m1 0h3m2 0h2m2 0h1m1 0h1m1 0h2m2 0h1m2 0h4m6 0h2M3 13.5h1m1 0h1m1 0h6m6 0h1m2 0h1m2 0h4m5 0h2m1 0h3m2 0h2m1 0h5m3 0h1M1 14.5h1m1 0h2m4 0h1m1 0h1m1 0h5m1 0h2m2 0h1m2 0h1m1 0h3m2 0h2m1 0h1m1 0h1m2 0h4m1 0h1m2 0h2m1 0h2M1 15.5h2m1 0h4m6 0h1m1 0h3m3 0h2m2 0h1m4 0h1m3 0h1m1 0h1m3 0h1m2 0h4m1 0h2M2 16.5h1m1 0h3m1 0h1m4 0h1m1 0h4m2 0h1m2 0h3m1 0h2m1 0h4m4 0h6m1 0h1M2 17.5h1m1 0h1m2 0h1m1 0h2m1 0h2m3 0h1m3 0h1m5 0h1m8 0h3m1 0h1m1 0h2m1 0h2m1 0h6M2 18.5h2m1 0h2m1 0h1m2 0h4m2 0h2m1 0h2m1 0h1m1 0h2m1 0h4m2 0h1m1 0h1m1 0h1m2 0h1m1 0h2m4 0h1m2 0h2M3 19.5h1m1 0h3m3 0h3m3 0h2m2 0h2m1 0h1m1 0h1m5 0h1m4 0h1m1 0h1m1 0h3m1 0h7M1 20.5h1m2 0h1m1 0h1m2 0h1m1 0h3m1 0h2m1 0h1m1 0h2m2 0h2m3 0h5m4 0h3m2 0h2m3 0h1m3 0h2M1 21.5h2m2 0h3m1 0h1m1 0h1m5 0h1m2 0h3m2 0h4m2 0h1m4 0h2m1 0h1m1 0h3m1 0h1m3 0h3M1 22.5h1m1 0h3m3 0h1m2 0h1m1 0h6m1 0h1m2 0h3m4 0h2m5 0h4m1 0h2m1 0h1m1 0h6M2 23.5h1m1 0h1m1 0h2m1 0h2m1 0h2m6 0h3m1 0h2m1 0h2m1 0h1m4 0h3m3 0h2m4 0h1m1 0h3M2 24.5h1m1 0h1m1 0h1m1 0h2m2 0h2m6 0h1m1 0h1m2 0h2m4 0h1m1 0h1m1 0h3m2 0h3m2 0h2m2 0h2m1 0h1M2 25.5h9m3 0h1m1 0h3m1 0h1m3 0h7m1 0h1m1 0h1m2 0h3m5 0h5m1 0h1M1 26.5h3m1 0h1m3 0h2m1 0h3m1 0h3m1 0h1m2 0h1m1 0h1m3 0h1m1 0h2m1 0h1m1 0h3m1 0h1m2 0h1m1 0h1m3 0h1m1 0h1m1 0h1M1 27.5h1m3 0h1m1 0h1m1 0h2m5 0h1m2 0h1m1 0h3m1 0h1m1 0h1m1 0h2m3 0h2m1 0h1m1 0h2m1 0h1m2 0h1m1 0h1m1 0h2m1 0h1M1 28.5h1m3 0h1m3 0h4m2 0h3m3 0h1m3 0h1m3 0h1m1 0h1m2 0h1m1 0h1m1 0h5m2 0h1m3 0h2M1 29.5h13m1 0h2m2 0h1m4 0h7m1 0h2m1 0h1m1 0h1m1 0h3m1 0h7m1 0h1M2 30.5h1m8 0h9m1 0h4m2 0h2m2 0h1m1 0h1m2 0h3m1 0h4m1 0h1m1 0h3m2 0h2M1 31.5h1m1 0h1m1 0h3m2 0h2m4 0h1m2 0h1m5 0h1m3 0h2m1 0h6m1 0h1m5 0h3m2 0h1M1 32.5h1m1 0h1m1 0h1m3 0h4m1 0h1m2 0h2m4 0h2m1 0h1m1 0h1m2 0h1m1 0h1m2 0h1m1 0h1m1 0h2m1 0h2m1 0h1m2 0h1M3 33.5h2m1 0h4m3 0h4m7 0h1m3 0h1m1 0h3m1 0h2m1 0h1m4 0h2m2 0h1m1 0h1m2 0h2M1 34.5h3m5 0h1m1 0h2m2 0h4m3 0h5m4 0h2m8 0h5m1 0h7M1 35.5h1m2 0h1m2 0h8m1 0h3m1 0h1m4 0h3m1 0h4m1 0h2m1 0h4m4 0h1m2 0h1m1 0h1M1 36.5h6m3 0h1m3 0h2m6 0h1m3 0h1m1 0h1m1 0h4m1 0h1m2 0h1m1 0h2m1 0h2m1 0h3m3 0h1M1 37.5h2m2 0h3m2 0h1m3 0h1m1 0h4m6 0h1m1 0h4m2 0h4m2 0h1m2 0h1m6 0h2M1 38.5h4m1 0h1m1 0h1m2 0h1m1 0h1m1 0h1m1 0h1m1 0h6m2 0h1m2 0h3m2 0h2m3 0h2m1 0h1m1 0h1m3 0h2m2 0h1M1 39.5h4m1 0h4m2 0h1m1 0h1m1 0h1m6 0h1m1 0h6m3 0h1m1 0h1m1 0h4m4 0h1m1 0h3m1 0h1M3 40.5h1m1 0h1m2 0h1m1 0h2m2 0h1m1 0h3m2 0h3m1 0h2m1 0h1m1 0h2m2 0h1m1 0h1m3 0h1m2 0h1m1 0h1m1 0h2m1 0h1m1 0h2M5 41.5h1m1 0h1m1 0h1m2 0h7m2 0h1m1 0h1m2 0h1m2 0h1m1 0h2m1 0h5m1 0h1m1 0h2m2 0h1m1 0h1m2 0h2M1 42.5h1m2 0h3m2 0h1m1 0h2m1 0h4m1 0h4m1 0h1m1 0h3m2 0h4m5 0h1m1 0h3m4 0h3m1 0h1M1 43.5h2m1 0h5m1 0h1m6 0h1m3 0h2m2 0h1m1 0h1m1 0h2m4 0h1m1 0h2m1 0h1m8 0h1m1 0h1M2 44.5h2m6 0h2m2 0h1m1 0h1m2 0h2m4 0h2m4 0h1m1 0h1m3 0h2m2 0h9m2 0h2M4 45.5h1m2 0h1m3 0h1m6 0h1m2 0h1m2 0h9m3 0h1m1 0h1m1 0h1m1 0h1m2 0h7m1 0h1M9 46.5h2m4 0h1m3 0h1m1 0h1m1 0h1m1 0h1m3 0h6m3 0h1m1 0h2m2 0h2m3 0h1m1 0h3M1 47.5h7m4 0h2m1 0h2m1 0h2m1 0h2m2 0h1m1 0h1m1 0h1m2 0h2m1 0h2m1 0h3m2 0h1m1 0h1m1 0h1m1 0h1m2 0h1M1 48.5h1m5 0h1m1 0h1m1 0h3m6 0h1m3 0h2m3 0h1m1 0h2m1 0h1m3 0h3m1 0h4m3 0h2m2 0h1M1 49.5h1m1 0h3m1 0h1m1 0h2m2 0h1m1 0h1m1 0h1m2 0h3m1 0h7m3 0h4m5 0h1m1 0h5m1 0h2M1 50.5h1m1 0h3m1 0h1m1 0h1m2 0h1m5 0h1m1 0h2m4 0h1m2 0h4m4 0h2m4 0h2m1 0h1m1 0h1m1 0h1M1 51.5h1m1 0h3m1 0h1m1 0h1m4 0h2m1 0h3m2 0h1m1 0h1m2 0h2m5 0h2m3 0h1m2 0h1m2 0h1m1 0h1m1 0h2M1 52.5h1m5 0h1m6 0h2m3 0h4m4 0h2m1 0h1m1 0h3m3 0h2m1 0h1m2 0h2m6 0h1M1 53.5h7m1 0h1m1 0h3m1 0h2m4 0h1m2 0h3m2 0h1m6 0h2m4 0h2m1 0h7"/></svg>
+</div><div class="grand-code code">K7QM-2XPA</div><div class="sous" style="text-align:center">Adulte · jusqu’au 13 décembre · une personne</div><div class="etapes"><b style="color:var(--encre)">Sur son téléphone</b><ol><li>Installer MyHousehold.</li><li>« Scanner le QR code du serveur » et viser celui-ci : le code est déjà rempli.</li></ol><div style="margin-top:6px">Pas à côté ? « Partager » lui envoie l’adresse du serveur et le code.</div></div><div style="display:flex;gap:10px;margin-top:16px"><span class="bouton" style="flex:1"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>Copier le code</span><span class="bouton plein" style="flex:1"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>Partager</span></div></div></body></html>
