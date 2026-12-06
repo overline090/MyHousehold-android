@@ -253,7 +253,7 @@ class LiaisonServeur(
             groupeId?.let { put("groupId", it) }
         }
 
-    private companion object {
+    internal companion object {
         const val CLE_ADRESSE = "adresse"
         const val CLE_EMPREINTE = "empreinte"
         const val CLE_RECONNU = "reconnu"
