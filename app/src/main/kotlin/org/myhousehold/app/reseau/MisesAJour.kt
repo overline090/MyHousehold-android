@@ -100,7 +100,7 @@ class MisesAJour(
             nettoyer()
             _etat.value = EtatMiseAJour.Verification
             _etat.value = try {
-                val disponible = chercher()
+                val disponible = chercher(forcer)
                 stockage.edit()
                     .putLong(CLE_DERNIERE, System.currentTimeMillis())
                     .putString(CLE_VERSION, disponible?.versJson()?.toString())
@@ -198,13 +198,13 @@ class MisesAJour(
         }
     }
 
-    private suspend fun chercher(): VersionDisponible? = withContext(Dispatchers.IO) {
+    private suspend fun chercher(forcer: Boolean): VersionDisponible? = withContext(Dispatchers.IO) {
         val installee = BuildConfig.VERSION_NAME
         val serveur = liaison.serveur.value
 
         if (serveur != null) {
             val attendue = ApiServeur(serveur.adresse, serveur.empreinte, serveur.reconnuParLeSysteme)
-                .versionAttendue()
+                .versionAttendue(verifier = forcer)
             val version = attendue.optString("version").takeIf { it.isNotBlank() && !attendue.isNull("version") }
             val url = attendue.optString("downloadUrl").takeIf { it.isNotBlank() && !attendue.isNull("downloadUrl") }
             val somme = attendue.optString("sha256").takeIf { it.length == 64 }

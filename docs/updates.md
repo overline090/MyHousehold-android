@@ -41,6 +41,10 @@ Trois raisons de passer par le serveur du foyer plutôt que par GitHub :
 3. **Vie privée.** Les téléphones du foyer n'ont pas à interroger GitHub pour
    signaler leur existence.
 
+La vérification demandée à la main (« Vérifier maintenant », écran Mise à jour) appelle
+`/app-release?check=true` : le serveur interroge alors GitHub avant de répondre, au
+lieu d'attendre sa vérification quotidienne. Un serveur plus ancien ignore le paramètre.
+
 Le serveur, lui, va chercher l'APK sur les publications GitHub et le garde en cache.
 Sans serveur (app seule), l'app interroge directement l'API des publications GitHub.
 

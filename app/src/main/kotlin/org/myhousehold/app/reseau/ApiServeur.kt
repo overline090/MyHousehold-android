@@ -111,9 +111,11 @@ class ApiServeur(
     /**
      * La version d'app que ce serveur attend : c'est lui qui décide, pour
      * ne pas pousser un téléphone vers une app qui parlerait une API qu'il
-     * ne connaît pas.
+     * ne connaît pas. [verifier] : vérification demandée à la main — le
+     * serveur interroge alors aussi GitHub (au plus une fois par minute).
      */
-    suspend fun versionAttendue(): JSONObject = obtenir("/app-release")
+    suspend fun versionAttendue(verifier: Boolean = false): JSONObject =
+        obtenir(if (verifier) "/app-release?check=true" else "/app-release")
 
     suspend fun reprendre(code: String, foyer: JSONObject) {
         envoyer("/setup/import", JSONObject(foyer.toString()).put("code", code))
