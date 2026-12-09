@@ -8,7 +8,7 @@ plugins {
 
 android {
     namespace = "org.myhousehold.app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "org.myhousehold.app"
