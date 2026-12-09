@@ -23,6 +23,15 @@ foi pour l'apparence ; les maquettes ci-dessous restent la référence de ce que
 python3 docs/mockups/c6/generer.py && node docs/mockups/c6/rendre.js
 ```
 
+**Le plugin Santé** — boire, poids, sport — est dans [`sante/`](sante/), à valider
+(planche : `sante/planche.png`). Les silhouettes des exercices sont dessinées pour
+MyHousehold et animées dans le navigateur ; les PNG montrent la première position,
+et la seconde en transparence.
+
+```bash
+python3 docs/mockups/sante/generer.py && SOURCE=docs/mockups/sante node docs/mockups/c6/rendre.js
+```
+
 | Fichier | Écran |
 |---|---|
 | `1-accueil.html` | L'accueil : ce qui est en retard, mes tâches du jour, les rendez-vous de la semaine |
