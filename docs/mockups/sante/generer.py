@@ -85,6 +85,14 @@ CSS = """
 .serie span { flex:1; height:8px; border-radius:4px; background:var(--trait); }
 .serie span.ok { background:var(--accent); }
 .serie span.en { background:var(--accent-trait); }
+.ek { position:relative; display:block; width:100%; }
+.ek img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+.ek img.b { animation:ek 2.4s steps(1, end) infinite; opacity:0; }
+@keyframes ek { 0% { opacity:0; } 50% { opacity:1; } }
+.mini.blanc, .anim.blanc { background:#fff; }
+.mini.blanc img { display:block; }
+.pm { width:12px; height:12px; border-radius:3px; background:var(--muscle); display:inline-block; flex:none; }
+.pm.doux { background:var(--muscle-doux); }
 /* Écran verrouillé */
 .verrou { position:absolute; inset:0; background:linear-gradient(160deg,#1f3b37,#0b1513 70%); color:#fff; display:flex; flex-direction:column; align-items:center; }
 .verrou .heure { font-size:76px; font-weight:300; margin-top:90px; letter-spacing:-.02em; }
@@ -95,17 +103,18 @@ CSS = """
 .notif .act { display:flex; gap:22px; margin-top:10px; padding-top:8px; border-top:1px solid #e3e7e6; font-size:14px; font-weight:600; color:#0f766e; }
 """
 
-# Les PNG montrent la première position ; le navigateur, l'animation.
-FIGER = ('<script>if (navigator.webdriver) document.querySelectorAll("svg").forEach((s) => '
-         '{ s.pauseAnimations(); s.setCurrentTime(0); });</script>')
+# Les PNG montrent la position de départ ; le navigateur, l'animation.
+FIGER = ('<script>if (navigator.webdriver) document.getAnimations().forEach((a) => '
+         '{ a.pause(); a.currentTime = 0; });</script>')
 
+MUSCLE = {'clair': ('#dc2626', '#f6b4b4'), 'sombre': ('#f87171', '#7f2d2d')}
 EAU = {'clair': ('#0284c7', '#cfe8f6'), 'sombre': ('#38bdf8', '#163648')}
 
 
 def page(nom, theme, contenu, heure='9:41'):
     eau, eau_doux = EAU[theme]
     html = f"""<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>{nom}</title>
-<style>{c6.css(c6.JETONS[theme])}:root{{--eau:{eau};--eau-doux:{eau_doux};}}{CSS}</style></head><body>{contenu}{FIGER}</body></html>"""
+<style>{c6.css(c6.JETONS[theme])}:root{{--eau:{eau};--eau-doux:{eau_doux};--muscle:{MUSCLE[theme][0]};--muscle-doux:{MUSCLE[theme][1]};}}{CSS}</style></head><body>{contenu}{FIGER}</body></html>"""
     html = html.replace('9:41', heure)
     html = html.replace('« ', '« ').replace(' »', ' »')
     html = html.replace(' × ', '\u00a0×\u00a0')
@@ -141,41 +150,75 @@ def inter(oui=True):
     return f'<span class="inter{" oui" if oui else ""}"></span>'
 
 
-# ── La silhouette animée ───────────────────────────────────────────────
-# Dessinée pour MyHousehold : un trait, deux positions, et SMIL pour
-# passer de l'une à l'autre. La maquette figée montre la seconde en
-# transparence.
-POSES = {
-    # Vue de côté : tronc, cuisse, jambe, pied, bras.
-    'squat': (
-        'M60 48 L60 100 M60 100 L60 136 M60 136 L60 172 M60 172 L76 172 M60 60 L90 64',
-        'M54 72 L38 118 M38 118 L72 124 M72 124 L60 172 M60 172 L76 172 M54 80 L90 84',
-        (60, 34), (58, 58)),
-    # Pompe sur les genoux : tronc, cuisse, jambe relevée, bras.
-    'pompe': (
-        'M48 112 L100 128 M100 128 L140 150 M140 150 L160 132 M48 112 L47 131 M47 131 L46 150',
-        'M48 136 L100 140 M100 140 L140 150 M140 150 L160 132 M48 136 L64 142 M64 142 L46 150',
-        (34, 104), (32, 130)),
+# ── Les exercices : dessins Everkinetic (CC BY-SA 4.0) ─────────────────
+# Deux dessins par exercice, alternés : le mouvement. Voir everkinetic/CREDITS.md.
+EXOS = {
+    'squat': ('0130', 'Squat avec haltères', ['quadriceps'], ['ischio-jambiers', 'mollets', 'fessiers']),
+    'fente': ('0121', 'Fentes avant', ['ischio-jambiers'], ['quadriceps', 'fessiers', 'mollets']),
+    'pompe': ('0077', 'Pompes', ['pectoraux'], ['triceps', 'épaules']),
+    'pont': ('0109', 'Pont fessier', ['fessiers'], ['abdominaux', 'lombaires']),
+    'gainage': ('0113', 'Gainage latéral', ['obliques'], ['abdominaux']),
 }
 
 
-def silhouette(nom, w=180, h=180, fige=True, couleur='var(--accent)'):
-    a, b, tete_a, tete_b = POSES[nom]
-    vb = '0 0 120 180' if nom == 'squat' else '0 60 180 120'
-    anim = (f'<animate attributeName="d" dur="2.4s" repeatCount="indefinite" values="{a};{b};{a}" '
-            'keyTimes="0;.5;1" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"/>')
-    anim_t = (f'<animate attributeName="cy" dur="2.4s" repeatCount="indefinite" values="{tete_a[1]};{tete_b[1]};{tete_a[1]}" '
-              'keyTimes="0;.5;1" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"/>'
-              f'<animate attributeName="cx" dur="2.4s" repeatCount="indefinite" values="{tete_a[0]};{tete_b[0]};{tete_a[0]}" '
-              'keyTimes="0;.5;1" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"/>')
-    sol = '<path d="M10 177 H110" stroke="var(--trait-net)" stroke-width="2"/>' if nom == 'squat' else '<path d="M14 155 H170" stroke="var(--trait-net)" stroke-width="2"/>'
-    fantome = ''
-    if fige:
-        fantome = (f'<g opacity=".22"><path d="{b}" stroke="{couleur}" stroke-width="7" stroke-linecap="round" fill="none"/>'
-                   f'<circle cx="{tete_b[0]}" cy="{tete_b[1]}" r="11" fill="{couleur}"/></g>')
-    return (f'<svg viewBox="{vb}" width="{w}" height="{h}">{sol}{fantome}'
-            f'<path d="{a}" stroke="{couleur}" stroke-width="7" stroke-linecap="round" fill="none">{anim}</path>'
-            f'<circle cx="{tete_a[0]}" cy="{tete_a[1]}" r="11" fill="{couleur}">{anim_t}</circle></svg>')
+def dessin(cle, h=200, anime=True):
+    n = EXOS[cle][0]
+    if not anime:
+        return f'<img src="everkinetic/{n}-tension.svg" style="height:{h}px;max-width:100%">'
+    return (f'<span class="ek" style="height:{h}px"><img src="everkinetic/{n}-relaxation.svg">'
+            f'<img class="b" src="everkinetic/{n}-tension.svg"></span>')
+
+
+def vignette(cle, t=46):
+    return f'<span class="mini blanc" style="width:{t}px;height:{t}px">{dessin(cle, t - 6, anime=False)}</span>'
+
+
+# Le schéma du corps, dessiné pour MyHousehold : avant et dos, une zone
+# par groupe de muscles.
+ZONES = {
+    'avant': {
+        'épaules': ['<ellipse cx="29" cy="40" rx="7" ry="6"/>', '<ellipse cx="71" cy="40" rx="7" ry="6"/>'],
+        'pectoraux': ['<ellipse cx="41" cy="48" rx="10" ry="7"/>', '<ellipse cx="59" cy="48" rx="10" ry="7"/>'],
+        'biceps': ['<ellipse cx="22" cy="58" rx="4.5" ry="9"/>', '<ellipse cx="78" cy="58" rx="4.5" ry="9"/>'],
+        'abdominaux': ['<rect x="43" y="58" width="14" height="28" rx="4"/>'],
+        'obliques': ['<ellipse cx="36" cy="72" rx="4" ry="10"/>', '<ellipse cx="64" cy="72" rx="4" ry="10"/>'],
+        'quadriceps': ['<ellipse cx="41" cy="122" rx="7" ry="20"/>', '<ellipse cx="59" cy="122" rx="7" ry="20"/>'],
+    },
+    'dos': {
+        'trapèzes': ['<ellipse cx="50" cy="38" rx="13" ry="6"/>'],
+        'épaules': ['<ellipse cx="29" cy="40" rx="7" ry="6"/>', '<ellipse cx="71" cy="40" rx="7" ry="6"/>'],
+        'triceps': ['<ellipse cx="22" cy="58" rx="4.5" ry="9"/>', '<ellipse cx="78" cy="58" rx="4.5" ry="9"/>'],
+        'dorsaux': ['<ellipse cx="39" cy="58" rx="8" ry="13"/>', '<ellipse cx="61" cy="58" rx="8" ry="13"/>'],
+        'lombaires': ['<rect x="45" y="68" width="10" height="20" rx="4"/>'],
+        'fessiers': ['<ellipse cx="41" cy="99" rx="9" ry="8"/>', '<ellipse cx="59" cy="99" rx="9" ry="8"/>'],
+        'ischio-jambiers': ['<ellipse cx="41" cy="126" rx="7" ry="17"/>', '<ellipse cx="59" cy="126" rx="7" ry="17"/>'],
+        'mollets': ['<ellipse cx="41" cy="164" rx="5.5" ry="13"/>', '<ellipse cx="59" cy="164" rx="5.5" ry="13"/>'],
+    },
+}
+CORPS = ('<circle cx="50" cy="16" r="10"/><rect x="45" y="24" width="10" height="8" rx="3"/>'
+         '<rect x="30" y="32" width="40" height="60" rx="11"/>'
+         '<rect x="16" y="35" width="12" height="62" rx="6"/><rect x="72" y="35" width="12" height="62" rx="6"/>'
+         '<rect x="32" y="88" width="17" height="104" rx="8"/><rect x="51" y="88" width="17" height="104" rx="8"/>')
+
+
+def corps(primaires, secondaires, h=150):
+    def face(cote, dx):
+        g = f'<g transform="translate({dx} 0)"><g fill="var(--douce)" stroke="var(--trait-net)" stroke-width="1.5">{CORPS}</g>'
+        for zone, formes in ZONES[cote].items():
+            coul = ('var(--muscle)' if zone in primaires else 'var(--muscle-doux)' if zone in secondaires else 'var(--trait)')
+            g += f'<g fill="{coul}">{"".join(formes)}</g>'
+        g += f'<text x="50" y="200" text-anchor="middle" font-size="11" fill="var(--gris)">{"Avant" if cote == "avant" else "Dos"}</text></g>'
+        return g
+    return f'<svg viewBox="0 0 210 204" height="{h}">{face("avant", 0)}{face("dos", 110)}</svg>'
+
+
+def legende(primaires, secondaires):
+    return ('<div style="font-size:14px"><div class="ligne" style="gap:8px"><i class="pm"></i><b style="font-weight:600">'
+            + ', '.join(primaires).capitalize() + '</b></div><div class="ligne" style="gap:8px;margin-top:4px"><i class="pm doux"></i>'
+            + '<span class="muet" style="font-size:14px">' + ', '.join(secondaires).capitalize() + '</span></div></div>')
+
+
+CREDIT = '<div class="muet" style="font-size:11px;margin-top:6px">Dessins : Everkinetic, CC BY-SA 4.0</div>'
 
 
 # ── 1. Accueil : les deux tuiles ───────────────────────────────────────
@@ -189,7 +232,7 @@ def accueil(theme):
           f'<span class="bouton contour" style="color:var(--eau);border-color:var(--eau)">{ic("verre", 18)}+ 1 verre · 25 cl</span>'
           f'<span class="bouton contour" style="color:var(--eau);border-color:var(--eau)">{ic("bouteille", 18)}+ 50 cl</span></div></div>')
     c += '<div class="section">Séance du jour</div>'
-    c += (f'<div class="carte"><div class="ligne"><span class="mini">{silhouette("squat", 40, 40)}</span>'
+    c += (f'<div class="carte"><div class="ligne">{vignette("squat")}'
           '<div style="flex:1"><div class="titre">Renforcement</div><div class="sous">Remise en forme · 4 exercices · 25 min</div></div></div>'
           f'<div class="ligne" style="margin-top:12px"><span class="bouton plein" style="flex:1">{ic("play", 16)}Commencer</span>'
           f'<span class="bouton" style="flex:1">{ic("coche", 18)}Déjà faite</span></div></div>')
@@ -363,60 +406,61 @@ def sport(theme):
         c += f'<div class="{"seance " if etat == "jour" else ""}{etat}"><b>{n}</b>{j}{p}</div>'
     c += '</div>'
     c += '<div class="section">Aujourd’hui · Renforcement</div><div class="carte" style="padding:2px 14px">'
-    for pose, t, s, fait in [('squat', 'Squat', '3 × 12 · 10 kg', True), ('squat', 'Fentes avant', '3 × 10 par jambe', True),
-                             ('pompe', 'Pompes', '3 × 8 · sur les genoux', False), ('squat', 'Chaise contre le mur', '3 × 40 s', False)]:
+    for cle, s_, fait in [('squat', '3 × 12 · 2 × 5 kg', True), ('fente', '3 × 10 par jambe', True),
+                          ('pompe', '3 × 8', False), ('pont', '3 × 15', False)]:
         case = f'<span class="case cochee">{ic("coche", 15, 3)}</span>' if fait else '<span class="case"></span>'
-        c += (f'<div class="exo">{case}<span class="mini">{silhouette(pose, 40, 40)}</span><div style="flex:1">'
-              f'<div class="titre"{" style=&quot;color:var(--gris)&quot;" if False else ""}>{t}</div><div class="sous">{s}</div></div>'
-              f'<span class="muet">{ic("retour", 16) if False else "›"}</span></div>')
+        c += (f'<div class="exo">{case}{vignette(cle)}<div style="flex:1"><div class="titre">{EXOS[cle][1]}</div>'
+              f'<div class="sous">{s_} · {EXOS[cle][2][0]}</div></div><span class="muet">›</span></div>')
     c += '</div>'
     c += f'<span class="bouton plein" style="width:100%;margin-top:12px">{ic("play", 16)}Continuer la séance</span>'
-    c += ('<div class="section">Vendredi</div><div class="ligne" style="font-size:14px"><span class="mini">' + silhouette('pompe', 40, 40) +
-          '</span><div style="flex:1"><div class="titre">Haut du corps</div><div class="sous">5 exercices · 30 min</div></div></div>')
+    c += ('<div class="section">Vendredi</div><div class="ligne" style="font-size:14px">' + vignette('gainage') +
+          '<div style="flex:1"><div class="titre">Tronc et équilibre</div><div class="sous">5 exercices · 30 min</div></div></div>')
     c += '</div>'
     page('8-sport', theme, c)
 
 
 # ── 9. Pendant la séance ───────────────────────────────────────────────
 def seance(theme):
+    _, nom, prim, sec = EXOS['pompe']
     c = statut() + f'<div class="retour" style="padding-bottom:4px">{ic("fermer", 22)}<span style="flex:1">Renforcement</span><span class="muet" style="margin-right:8px">3 / 4</span></div>'
     c += '<div class="corps" style="padding-top:8px">'
-    c += f'<div class="anim" style="height:250px">{silhouette("pompe", 300, 200)}<span class="vit">Au ralenti · 1 répétition</span><span class="ctl">{ic("pause", 16)}</span></div>'
-    c += '<div class="ligne" style="margin-top:14px"><div style="flex:1"><div style="font-size:22px;font-weight:700">Pompes</div><div class="sous">Sur les genoux · pectoraux, bras</div></div>'
-    c += '<span class="bouton" style="height:36px;font-size:14px">Consignes</span></div>'
-    c += '<div class="serie" style="margin:14px 0 6px"><span class="ok"></span><span class="en"></span><span></span></div>'
+    c += (f'<div class="anim blanc" style="height:270px;padding:10px">{dessin("pompe", 250)}'
+          f'<span class="ctl">{ic("pause", 16)}</span></div>')
+    c += (f'<div class="ligne" style="margin-top:12px;align-items:flex-start"><div style="flex:1"><div style="font-size:22px;font-weight:700">{nom}</div>'
+          f'<div style="margin-top:6px">{legende(prim, sec)}</div></div>{corps(prim, sec, 118)}</div>')
+    c += '<div class="serie" style="margin:12px 0 6px"><span class="ok"></span><span class="en"></span><span></span></div>'
     c += '<div class="muet">Série 2 sur 3</div>'
-    c += ('<div class="ligne" style="margin-top:12px;gap:8px"><div class="carte" style="flex:1;text-align:center"><div class="muet">Répétitions</div>'
+    c += ('<div class="ligne" style="margin-top:10px;gap:8px"><div class="carte" style="flex:1;text-align:center"><div class="muet">Répétitions</div>'
           '<div class="chiffre" style="font-size:26px">8</div><div class="sous">la dernière fois : 7</div></div>'
           '<div class="carte" style="flex:1;text-align:center;border-color:var(--accent)"><div class="muet">Repos</div>'
           '<div class="chiffre" style="font-size:26px;color:var(--accent)">0:42</div><div class="sous">sur 1:00</div></div></div>')
-    c += (f'<div class="ligne" style="margin-top:14px;font-size:14px"><span class="muet">Ensuite</span><span class="mini" style="width:36px;height:36px">{silhouette("squat", 30, 30)}</span>'
-          '<span>Chaise contre le mur · 3 × 40 s</span></div>')
     c += '<div style="flex:1"></div>'
     c += f'<span class="bouton plein" style="width:100%">{ic("coche", 18)}Série faite</span>'
-    c += '<div class="ligne" style="margin-top:8px;gap:8px"><span class="bouton" style="flex:1">Plus facile</span><span class="bouton" style="flex:1">Passer</span></div>'
+    c += '<div class="ligne" style="margin-top:8px;gap:8px"><span class="bouton" style="flex:1">Consignes</span><span class="bouton" style="flex:1">Passer</span></div>'
     c += '</div>'
     page('9-seance', theme, c)
 
 
 # ── 10. Un exercice ────────────────────────────────────────────────────
 def exercice(theme):
-    c = sous_page('Squat', retour='Remise en forme') + '<div class="corps">'
-    c += f'<div class="anim" style="height:200px">{silhouette("squat", 170, 170)}<span class="ctl">{ic("pause", 16)}</span></div>'
+    _, nom, prim, sec = EXOS['squat']
+    c = sous_page(nom, retour='Remise en forme') + '<div class="corps">'
+    c += f'<div class="anim blanc" style="height:214px;padding:4px">{dessin("squat", 206)}<span class="ctl">{ic("pause", 16)}</span></div>'
+    c += CREDIT
+    c += '<div class="section">Muscles travaillés</div>'
+    c += f'<div class="ligne" style="gap:16px">{corps(prim, sec, 128)}{legende(prim, sec)}</div>'
     c += '<div class="section">Comment faire</div>'
-    for n, t in enumerate(['Pieds écartés de la largeur des épaules, pointes un peu ouvertes.',
+    for n, t in enumerate(['Debout, un haltère dans chaque main, pieds écartés de la largeur des épaules.',
                            'Descendre comme pour s’asseoir, le dos droit, les genoux dans l’axe des pieds.',
                            'Remonter en poussant dans les talons. Expirer en montant.'], 1):
-        c += f'<div class="ligne" style="align-items:flex-start;gap:10px;margin-bottom:6px;font-size:14px"><b style="color:var(--accent);width:14px">{n}</b><span>{t}</span></div>'
+        c += f'<div class="ligne" style="align-items:flex-start;gap:10px;margin-bottom:5px;font-size:14px"><b style="color:var(--accent);width:14px">{n}</b><span>{t}</span></div>'
     c += '<div class="section">Ma progression <span style="text-transform:none;letter-spacing:0">charge × répétitions</span></div>'
-    vals = [(0, 10), (0, 12), (5, 10), (5, 12), (8, 10), (8, 12), (10, 10), (10, 12)]
-    c += '<div class="barres" style="height:96px">'
+    vals = [(0, 10), (0, 12), (3, 10), (3, 12), (4, 10), (4, 12), (5, 10), (5, 12)]
+    c += '<div class="barres" style="height:60px">'
     for i, (kg, rep) in enumerate(vals):
-        hgt = 18 + (kg * 12 + rep) / (10 * 12 + 12) * 60
-        c += f'<div><i class="{"ok" if i == len(vals) - 1 else ""}" style="height:{hgt:.0f}px;background:{"var(--accent)" if i == len(vals) - 1 else "var(--accent-trait)"}"></i>S{i + 1}</div>'
-    c += '</div><div class="muet" style="margin-top:4px">Semaine 1 : sans charge, 3 × 10. Cette semaine : 10 kg, 3 × 12.</div>'
-    c += ('<div class="bandeau info" style="margin-top:10px">' + ic('courbe', 18) +
-          '<div>Trois séances à 3 × 12 sans peine : la prochaine propose 12 kg. Vous gardez la main.</div></div>')
+        hgt = 12 + (kg * 12 + rep) / (5 * 12 + 12) * 44
+        c += f'<div><i style="height:{hgt:.0f}px;background:{"var(--accent)" if i == len(vals) - 1 else "var(--accent-trait)"}"></i>S{i + 1}</div>'
+    c += '</div><div class="muet" style="margin-top:4px">Semaine 1 : sans charge, 3 × 10. Cette semaine : 2 × 5 kg, 3 × 12.</div>'
     c += '</div>'
     page('10-exercice', theme, c)
 
