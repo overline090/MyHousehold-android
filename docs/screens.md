@@ -465,6 +465,32 @@ Plugins, sur la page web).
   tape combien, dans un ou plusieurs tableaux, avec une note ; l'écran prévient de ce qui
   passera sous son minimum, puis tout est retiré d'un coup. Une quantité ne descend jamais sous zéro.
 
+## 10. Santé *(plugin Santé)*
+
+Maquettes validées : [`docs/mockups/sante/`](mockups/sante/). Dans le volet quand le
+plugin est activé (par le serveur, ou dans Réglages › Plugins sans serveur).
+
+- **En-tête** : « Santé », l'œil (*Qui voit quoi*), la roue (réglages de l'onglet), et
+  le « + » sur l'onglet Sport seulement (*Nouveau rappel*). Au-dessus des onglets, les
+  puces « Moi » et les personnes qui partagent quelque chose : leur vue est en lecture
+  seule, lue en direct sur le serveur, jamais gardée sur le téléphone.
+- **Boire** : bu sur l'objectif du jour (« jour de sport » quand il monte de 0,5 L), la
+  jauge et le trait de ce qu'on prévoyait à cette heure-ci, le bandeau « Un peu en retard
+  sur le rythme » seulement si c'est le cas ; Verre 25 cl, Tasse 20 cl, Bouteille 50 cl,
+  Autre ; la liste du jour (✕ pour retirer) ; les 7 derniers jours.
+- **Poids** : moyenne de la semaine, objectif et écart sur 3 mois, courbe lissée sur
+  4 pesées avec la ligne de l'objectif, dernière pesée, IMC (avec l'avertissement pour
+  qui fait du sport) et tour de taille ; « Me peser » ouvre une feuille (poids, tour de
+  taille facultatif). Moins de 18 ans : la courbe seulement, si un adulte qui suit
+  l'active ; ni IMC ni objectif.
+- **Sport** : des rappels (nom, heures, pastilles des jours, interrupteur, prochaine
+  fois). La notification propose **OK**, **Dans 30 min** et **Pas aujourd'hui**.
+- **Rappel pour boire** : seulement si on est en retard sur le rythme, dans sa journée,
+  au plus toutes les 1 h 30 (réglable) ; « + 1 verre », « + 50 cl », « Plus tard ».
+- **Accueil** : la tuile Boire (+ 1 verre, + 50 cl) et « Sport aujourd'hui ».
+- **Health Connect** (dans *Qui voit quoi*), désactivé par défaut : hydratation et
+  poids lus et écrits, taille lue. Rien d'autre.
+
 ## Couleurs
 
 Maquette : `38-couleur-perso.html`. Chaque choix de couleur (profil, stock, couleur du

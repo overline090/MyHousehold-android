@@ -50,6 +50,7 @@ class RecepteurDuSysteme : BroadcastReceiver() {
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
                 contexte.conteneur.rappels.traiter()
+                contexte.conteneur.rappelsSante.traiter()
             } finally {
                 fin.finish()
             }

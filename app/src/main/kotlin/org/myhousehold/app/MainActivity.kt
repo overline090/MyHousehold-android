@@ -42,10 +42,13 @@ class MainActivity : ComponentActivity() {
         intent?.removeExtra(EXTRA_TACHE)
         if (intent?.getBooleanExtra(EXTRA_AGENDA, false) == true) conteneur.agendaTelephoneDemande.value = true
         intent?.removeExtra(EXTRA_AGENDA)
+        intent?.getStringExtra(EXTRA_SANTE)?.let { conteneur.santeDemandee.value = it }
+        intent?.removeExtra(EXTRA_SANTE)
     }
 
     companion object {
         const val EXTRA_TACHE = "tache"
         const val EXTRA_AGENDA = "agenda_telephone"
+        const val EXTRA_SANTE = "sante"
     }
 }

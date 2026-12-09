@@ -40,6 +40,8 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import org.myhousehold.app.conteneur
 import org.myhousehold.app.ui.accueil.EcranAccueil
+import org.myhousehold.app.ui.sante.EcranSante
+import org.myhousehold.app.ui.sante.ModeleSante
 import org.myhousehold.app.ui.accueil.ModeleAccueil
 import org.myhousehold.app.ui.accueil.TypeAjout
 import org.myhousehold.app.ui.agenda.EcranAgenda
@@ -190,6 +192,9 @@ private fun FoyerInstalle() {
     // Des suppressions en masse faites sur le téléphone attendent une réponse, où qu'on soit.
     QuestionDesSuppressions()
 
+    // Une notification Santé touchée : on ouvre l'écran Santé.
+    val santeDemandee by conteneur.santeDemandee.collectAsStateWithLifecycle()
+
     // Onglets et entrées du volet partagent la même façon d'y aller : une
     // seule copie de chaque écran dans la pile, l'état retrouvé au retour.
     fun aller(route: String) {
@@ -198,6 +203,12 @@ private fun FoyerInstalle() {
             launchSingleTop = true
             restoreState = true
         }
+    }
+
+    LaunchedEffect(santeDemandee, grapheEnPlace) {
+        if (santeDemandee == null || !grapheEnPlace) return@LaunchedEffect
+        conteneur.santeDemandee.value = null
+        aller(EntreeDuVolet.SANTE.route)
     }
 
     // La barre disparaît sur le formulaire : ce n'est pas un endroit où
@@ -210,7 +221,7 @@ private fun FoyerInstalle() {
     // La barre du foyer, vert foncé, coiffe les écrans principaux ; les
     // écrans qu'on ouvre depuis eux ont leur propre barre, avec le retour.
     val principaux = Destination.entries.map { it.route } + listOf(
-        EntreeDuVolet.FOYER, EntreeDuVolet.STOCK, EntreeDuVolet.SERVEUR, EntreeDuVolet.REGLAGES, EntreeDuVolet.A_PROPOS,
+        EntreeDuVolet.FOYER, EntreeDuVolet.STOCK, EntreeDuVolet.SANTE, EntreeDuVolet.SERVEUR, EntreeDuVolet.REGLAGES, EntreeDuVolet.A_PROPOS,
     ).map { it.route }
     val surUnPrincipal = principaux.any { estSur(it) }
 
@@ -276,6 +287,7 @@ private fun FoyerInstalle() {
                             onOuvrirTache = { id -> navigation.navigate("$ROUTE_FICHE/$id") },
                             onVoirAgenda = { navigation.navigate(Destination.AGENDA.route) },
                             onMiseAJour = { navigation.navigate(ROUTE_MISE_A_JOUR) },
+                            onOuvrirSante = { aller(EntreeDuVolet.SANTE.route) },
                             onPlusDOptions = { type, titre, jour ->
                                 val texte = Uri.encode(titre)
                                 navigation.navigate(
@@ -404,6 +416,11 @@ private fun FoyerInstalle() {
                             onOuvrirArticle = { id -> navigation.navigate("$ROUTE_FICHE_ARTICLE/$id") },
                             onDeclarerSortie = { navigation.navigate(ROUTE_SORTIE) },
                         )
+                    }
+
+                    composable(EntreeDuVolet.SANTE.route) {
+                        val modele: ModeleSante = viewModel(factory = ModeleSante.fabrique(conteneur.sante, depot, conteneur.synchro))
+                        EcranSante(modele = modele)
                     }
 
                     composable(ROUTE_SORTIE) {

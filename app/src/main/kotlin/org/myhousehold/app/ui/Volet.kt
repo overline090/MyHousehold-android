@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Dns
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Inventory2
@@ -62,6 +63,8 @@ enum class EntreeDuVolet(
     FOYER("foyer", "Foyer", Icons.Outlined.People),
     /** Plugin Gestion de stock : présent seulement s'il est activé. */
     STOCK("stock", "Stock", Icons.Outlined.Inventory2),
+    /** Plugin Santé : présent seulement s'il est activé. */
+    SANTE("sante", "Santé", Icons.Outlined.FavoriteBorder),
     PROFIL("profil", "Mon profil", Icons.Outlined.AccountCircle),
     SERVEUR("serveur", "Serveur", Icons.Outlined.Dns),
     REGLAGES("reglages", "Réglages", Icons.Outlined.Settings),
@@ -202,8 +205,9 @@ fun ContenuDuVolet(
             Destination.entries.forEach { d ->
                 Lien(d.libelle, d.icone, actif = routeActive == d.route, onClick = { onAllerOnglet(d) })
             }
-            listOf(EntreeDuVolet.FOYER, EntreeDuVolet.STOCK, EntreeDuVolet.SERVEUR)
+            listOf(EntreeDuVolet.FOYER, EntreeDuVolet.STOCK, EntreeDuVolet.SANTE, EntreeDuVolet.SERVEUR)
                 .filter { it != EntreeDuVolet.STOCK || foyer?.plugins?.contains("stock") == true }
+                .filter { it != EntreeDuVolet.SANTE || foyer?.plugins?.contains("sante") == true }
                 .forEach { e -> Lien(e.libelle, e.icone, actif = routeActive == e.route, onClick = { onAller(e) }) }
 
             Spacer(Modifier.weight(1f))

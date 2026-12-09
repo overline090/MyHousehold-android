@@ -251,3 +251,38 @@ data class StockMouvementEntite(
     /** Le prénom de qui l'a fait, tel que le serveur l'a donné ; null sur ce téléphone seul. */
     val auteur: String? = null,
 )
+
+/** Plugin Santé : ce que j'ai bu. Seulement les miennes : la santé ne se recopie pas chez les autres. */
+@Entity(tableName = "sante_boisson", indices = [Index("quand")])
+data class SanteBoissonEntite(
+    @PrimaryKey val id: String,
+    val quand: Long,
+    val ml: Int,
+    val supprimeLe: Long? = null,
+)
+
+/** Plugin Santé : une pesée, avec le tour de taille si on l'a mesuré. */
+@Entity(tableName = "sante_pesee", indices = [Index("quand")])
+data class SantePeseeEntite(
+    @PrimaryKey val id: String,
+    val quand: Long,
+    val kg: Double,
+    val tourDeTaille: Double? = null,
+    /** MANUEL, ou HEALTH_CONNECT. */
+    val source: String = "MANUEL",
+    val supprimeLe: Long? = null,
+)
+
+/** Plugin Santé : un rappel de sport. Les sept heures, du lundi au dimanche, séparées par des virgules. */
+@Entity(tableName = "sante_rappel")
+data class SanteRappelEntite(
+    @PrimaryKey val id: String,
+    val nom: String,
+    val jours: Int,
+    val heures: String,
+    val memeHeure: Boolean,
+    val actif: Boolean,
+    val position: Int,
+    val modifieLe: Long,
+    val supprimeLe: Long? = null,
+)

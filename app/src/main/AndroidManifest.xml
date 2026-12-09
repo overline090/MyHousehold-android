@@ -29,6 +29,18 @@
          qu'elle a créé, au nom du foyer. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
+    <!-- Plugin Santé, si on active l'échange avec Health Connect : hydratation
+         et poids (lire et écrire), taille (lire). Rien d'autre. -->
+    <uses-permission android:name="android.permission.health.READ_HYDRATION" />
+    <uses-permission android:name="android.permission.health.WRITE_HYDRATION" />
+    <uses-permission android:name="android.permission.health.READ_WEIGHT" />
+    <uses-permission android:name="android.permission.health.WRITE_WEIGHT" />
+    <uses-permission android:name="android.permission.health.READ_HEIGHT" />
+
+    <!-- Savoir si Health Connect est installé. -->
+    <queries>
+        <package android:name="com.google.android.apps.healthdata" />
+    </queries>
 
     <application
         android:name=".MyHouseholdApp"
@@ -55,6 +67,33 @@
         <receiver
             android:name=".rappels.RecepteurDeRappels"
             android:exported="false" />
+
+        <!-- Les alarmes et les boutons des rappels de santé : de l'app à elle-même. -->
+        <receiver
+            android:name=".rappels.RecepteurSante"
+            android:exported="false" />
+
+        <!-- Ce que l'app fait des données de Health Connect : Health Connect
+             l'ouvre depuis sa demande d'autorisation (Android 13 et avant)… -->
+        <activity
+            android:name=".sante.ConfidentialiteSante"
+            android:exported="true"
+            android:label="Santé et Health Connect">
+            <intent-filter>
+                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+            </intent-filter>
+        </activity>
+        <!-- … et depuis les réglages d'Android 14 et après. -->
+        <activity-alias
+            android:name="ViewPermissionUsageActivity"
+            android:exported="true"
+            android:targetActivity=".sante.ConfidentialiteSante"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- Redémarrage, changement d'heure, mise à jour : on repose l'alarme. -->
         <receiver

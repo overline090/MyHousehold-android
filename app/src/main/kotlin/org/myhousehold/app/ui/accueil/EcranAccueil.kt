@@ -43,6 +43,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.unit.sp
 import org.myhousehold.app.ui.commun.EnTete
 import org.myhousehold.app.ui.commun.EtatVide
+import org.myhousehold.app.ui.sante.TuilesSante
 import org.myhousehold.app.ui.commun.EtiquettePriorite
 import org.myhousehold.app.ui.commun.PastilleDe
 import org.myhousehold.app.ui.commun.TitreDeSection
@@ -71,6 +72,7 @@ fun EcranAccueil(
     onMiseAJour: () -> Unit,
     onPlusDOptions: (type: TypeAjout, titre: String, jour: LocalDate) -> Unit,
     modifier: Modifier = Modifier,
+    onOuvrirSante: () -> Unit = {},
 ) {
     val etat by modele.etat.collectAsStateWithLifecycle()
     var ajoutOuvert by rememberSaveable { mutableStateOf(false) }
@@ -88,6 +90,7 @@ fun EcranAccueil(
             }
 
             if (!etat.chargement && etat.toutEstFait && etat.rendezVousDeLaSemaine.isEmpty() && etat.aVenir.isEmpty()) {
+                TuilesSante(onOuvrir = onOuvrirSante, modifier = Modifier.padding(horizontal = 16.dp))
                 EtatVide(
                     titre = "Tout est fait",
                     explication = "Rien ne vous attend aujourd’hui. Les rendez-vous de la semaine " +
@@ -99,6 +102,7 @@ fun EcranAccueil(
             LazyColumn(
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, top = 0.dp, end = 16.dp, bottom = 24.dp),
             ) {
+                item(key = "sante") { TuilesSante(onOuvrir = onOuvrirSante) }
                 if (etat.enRetard.isNotEmpty() || etat.tachesDeFondEnRetard.isNotEmpty()) {
                     item { TitreDeSection("En retard", Modifier.padding(top = 6.dp, bottom = 6.dp), compte = etat.enRetard.size + etat.tachesDeFondEnRetard.size) }
 

@@ -26,8 +26,11 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         StockArticleEntite::class,
         StockGroupeEntite::class,
         StockMouvementEntite::class,
+        SanteBoissonEntite::class,
+        SantePeseeEntite::class,
+        SanteRappelEntite::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
 )
 @TypeConverters(Convertisseurs::class)
@@ -41,6 +44,7 @@ abstract class BaseLocale : RoomDatabase() {
     abstract fun mutations(): MutationDao
     abstract fun stock(): StockDao
     abstract fun synchro(): SynchroDao
+    abstract fun sante(): SanteDao
 
     companion object {
         /** v0.6 : les plugins du foyer, et le plugin Gestion de stock. */
@@ -98,6 +102,27 @@ abstract class BaseLocale : RoomDatabase() {
             }
         }
 
+        /** v0.14 : le plugin Santé — boire, pesées, rappels de sport. */
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `sante_boisson` (`id` TEXT NOT NULL, `quand` INTEGER NOT NULL, " +
+                        "`ml` INTEGER NOT NULL, `supprimeLe` INTEGER, PRIMARY KEY(`id`))",
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_sante_boisson_quand` ON `sante_boisson` (`quand`)")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `sante_pesee` (`id` TEXT NOT NULL, `quand` INTEGER NOT NULL, " +
+                        "`kg` REAL NOT NULL, `tourDeTaille` REAL, `source` TEXT NOT NULL, `supprimeLe` INTEGER, PRIMARY KEY(`id`))",
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_sante_pesee_quand` ON `sante_pesee` (`quand`)")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `sante_rappel` (`id` TEXT NOT NULL, `nom` TEXT NOT NULL, " +
+                        "`jours` INTEGER NOT NULL, `heures` TEXT NOT NULL, `memeHeure` INTEGER NOT NULL, `actif` INTEGER NOT NULL, " +
+                        "`position` INTEGER NOT NULL, `modifieLe` INTEGER NOT NULL, `supprimeLe` INTEGER, PRIMARY KEY(`id`))",
+                )
+            }
+        }
+
         @Volatile
         private var instance: BaseLocale? = null
 
@@ -113,7 +138,7 @@ abstract class BaseLocale : RoomDatabase() {
                     // foyer utilisé seul n'existent nulle part ailleurs.
                     // Une migration manquante doit casser au
                     // développement, pas effacer chez l'utilisateur.
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .build()
                     .also { instance = it }
             }

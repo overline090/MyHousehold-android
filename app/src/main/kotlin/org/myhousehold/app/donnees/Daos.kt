@@ -364,3 +364,58 @@ interface SynchroDao {
     @Query("UPDATE mutation_en_attente SET tentatives = tentatives + 1, derniereErreur = :erreur WHERE id = :id")
     suspend fun echec(id: String, erreur: String)
 }
+
+/** Plugin Santé : boire, pesées, rappels de sport — les miens seulement. */
+@Dao
+interface SanteDao {
+    @Query("SELECT * FROM sante_boisson WHERE supprimeLe IS NULL AND quand >= :depuis ORDER BY quand")
+    fun boissons(depuis: Long): Flow<List<SanteBoissonEntite>>
+
+    @Query("SELECT * FROM sante_boisson WHERE supprimeLe IS NULL AND quand >= :depuis ORDER BY quand")
+    suspend fun boissonsDepuis(depuis: Long): List<SanteBoissonEntite>
+
+    @Query("SELECT * FROM sante_boisson WHERE id = :id")
+    suspend fun boisson(id: String): SanteBoissonEntite?
+
+    @Upsert
+    suspend fun enregistrerBoisson(b: SanteBoissonEntite)
+
+    @Query("SELECT * FROM sante_pesee WHERE supprimeLe IS NULL ORDER BY quand")
+    fun pesees(): Flow<List<SantePeseeEntite>>
+
+    @Query("SELECT * FROM sante_pesee WHERE id = :id")
+    suspend fun pesee(id: String): SantePeseeEntite?
+
+    @Upsert
+    suspend fun enregistrerPesee(p: SantePeseeEntite)
+
+    @Query("SELECT * FROM sante_rappel WHERE supprimeLe IS NULL ORDER BY position, nom")
+    fun rappels(): Flow<List<SanteRappelEntite>>
+
+    @Query("SELECT * FROM sante_rappel WHERE supprimeLe IS NULL ORDER BY position, nom")
+    suspend fun tousLesRappels(): List<SanteRappelEntite>
+
+    @Query("SELECT * FROM sante_rappel WHERE id = :id")
+    suspend fun rappel(id: String): SanteRappelEntite?
+
+    @Upsert
+    suspend fun enregistrerRappel(r: SanteRappelEntite)
+
+    @Query("DELETE FROM sante_boisson")
+    suspend fun viderBoissons()
+
+    @Query("DELETE FROM sante_pesee")
+    suspend fun viderPesees()
+
+    @Query("DELETE FROM sante_rappel")
+    suspend fun viderRappels()
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun boissons(l: List<SanteBoissonEntite>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun pesees(l: List<SantePeseeEntite>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun rappels(l: List<SanteRappelEntite>)
+}

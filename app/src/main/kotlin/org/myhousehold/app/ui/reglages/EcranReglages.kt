@@ -33,6 +33,7 @@ import org.myhousehold.app.ui.commun.CarteFoyer
 import org.myhousehold.app.ui.commun.EnTete
 import org.myhousehold.app.ui.commun.PastilleDe
 import org.myhousehold.app.ui.commun.TitreDeSection
+import org.myhousehold.app.donnees.DepotSante
 import org.myhousehold.app.donnees.DepotStock
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
@@ -221,6 +222,32 @@ fun EcranReglages(
                             checked = actif,
                             enabled = seul,
                             onCheckedChange = { oui -> portee.launch { stock.activer(DepotStock.PLUGIN, oui) } },
+                        )
+                    }
+                }
+            }
+
+            item {
+                val actif = etat.foyer?.plugins?.contains(DepotSante.PLUGIN) == true
+                val seul = etat.foyer?.local != false
+                CarteFoyer {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Santé", style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                if (seul) {
+                                    "Boire assez, suivre son poids, des rappels de sport. Tout reste privé. Ajoute « Santé » au menu."
+                                } else {
+                                    "Se choisit sur le serveur, dans Administration › Plugins."
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = actif,
+                            enabled = seul,
+                            onCheckedChange = { oui -> portee.launch { stock.activer(DepotSante.PLUGIN, oui) } },
                         )
                     }
                 }

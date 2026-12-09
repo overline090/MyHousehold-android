@@ -21,6 +21,7 @@ class MyHouseholdApp : Application() {
         conteneur.synchro.demarrer(portee)
         // Coupés par défaut : sans rappel réglé, rien ne sonne.
         conteneur.rappels.surveiller(portee)
+        conteneur.rappelsSante.surveiller(portee)
         // Coupé par défaut : rien ne touche à l'agenda du téléphone sans qu'on l'ait lié.
         conteneur.agendaTelephone.surveiller(portee)
     }

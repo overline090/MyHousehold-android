@@ -62,6 +62,7 @@ class Synchronisation(
     private val base: BaseLocale,
     private val liaison: LiaisonServeur,
     private val file: FileDEnvoi,
+    private val sante: DepotSante,
 ) {
     private val stockage = contexte.getSharedPreferences("synchro", Context.MODE_PRIVATE)
     private val verrou = Mutex()
@@ -334,6 +335,14 @@ class Synchronisation(
             emptyList()
         }
 
+        // Le plugin Santé : seulement mes données. Un serveur plus ancien ne l'a pas.
+        val avecSante = DepotSante.PLUGIN in plugins
+        val santeProfil = if (avecSante) appeler(api, "GET", "/sante/profile").takeIf { it.reussie }?.objet() else null
+        val depuisBoissons = Instant.parse("${aujourdHui.minus(DatePeriod(days = 31))}T00:00:00Z")
+        val santeBoissons = if (santeProfil != null) lire(api, "/sante/drinks?from=$depuisBoissons").liste().objets() else emptyList()
+        val santePesees = if (santeProfil != null) lire(api, "/sante/weighings").liste().objets() else emptyList()
+        val santeRappels = if (santeProfil != null) lire(api, "/sante/reminders").liste().objets() else emptyList()
+
         val ancienFoyer = base.foyers().courant() ?: return
         val ancienMoi = base.membres().monCompte()
         val maintenant = System.currentTimeMillis()
@@ -500,6 +509,8 @@ class Synchronisation(
                     )
                 },
             )
+
+            if (santeProfil != null) sante.remplacerDepuisLeServeur(santeProfil, santeBoissons, santePesees, santeRappels)
         }
 
         if (base.synchro().premiere() == null) oublierLesImagesOrphelines()
