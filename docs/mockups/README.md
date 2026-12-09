@@ -23,11 +23,8 @@ foi pour l'apparence ; les maquettes ci-dessous restent la référence de ce que
 python3 docs/mockups/c6/generer.py && node docs/mockups/c6/rendre.js
 ```
 
-**Le plugin Santé** — boire, poids, sport — est dans [`sante/`](sante/), à valider
-(planche : `sante/planche.png`). Les dessins des exercices viennent d'Everkinetic
-(CC BY-SA 4.0, voir `sante/everkinetic/CREDITS.md`) : deux positions alternées dans
-le navigateur, la première dans les PNG. Le schéma des muscles est dessiné pour
-MyHousehold.
+**Le plugin Santé** — boire, poids, rappels de sport — est dans [`sante/`](sante/), à
+valider (planche : `sante/planche.png`).
 
 ```bash
 python3 docs/mockups/sante/generer.py && SOURCE=docs/mockups/sante node docs/mockups/c6/rendre.js

@@ -65,7 +65,7 @@ body { margin:0; width:390px; height:844px; overflow:hidden; font-family:Inter,s
 .bouton.danger { border-color:var(--rouge-trait); background:var(--rouge-doux); color:var(--rouge); }
 .muet { color:var(--gris); font-size:13px; }
 .voile { position:absolute; inset:0; background:var(--voile); }
-:root{--eau:#0284c7;--eau-doux:#cfe8f6;--muscle:#dc2626;--muscle-doux:#f6b4b4;}
+:root{--eau:#0284c7;--eau-doux:#cfe8f6;}
 .retour { flex:none; display:flex; align-items:center; gap:6px; padding:12px 8px 0; color:var(--encre-douce); }
 .carte { border:1px solid var(--trait); border-radius:8px; padding:12px 14px; background:var(--surface); }
 .ligne { display:flex; align-items:center; gap:12px; }
@@ -124,14 +124,15 @@ body { margin:0; width:390px; height:844px; overflow:hidden; font-family:Inter,s
 .serie span { flex:1; height:8px; border-radius:4px; background:var(--trait); }
 .serie span.ok { background:var(--accent); }
 .serie span.en { background:var(--accent-trait); }
-.ek { position:relative; display:block; width:100%; }
-.ek img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
-.ek img.b { animation:ek 2.4s steps(1, end) infinite; opacity:0; }
-@keyframes ek { 0% { opacity:0; } 50% { opacity:1; } }
-.mini.blanc, .anim.blanc { background:#fff; }
-.mini.blanc img { display:block; }
-.pm { width:12px; height:12px; border-radius:3px; background:var(--muscle); display:inline-block; flex:none; }
-.pm.doux { background:var(--muscle-doux); }
+.jours { display:flex; gap:6px; }
+.jours span { flex:1; height:40px; border:1px solid var(--trait-net); border-radius:20px; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:600; color:var(--encre-douce); }
+.jours span.on { background:var(--accent); border-color:var(--accent); color:var(--accent-encre); }
+.jours.petits span { height:26px; font-size:11px; border-radius:13px; }
+.jours.petits span.on { background:var(--accent-doux); border-color:var(--accent-trait); color:var(--accent-sombre); }
+.heure-j { display:flex; align-items:center; gap:12px; padding:9px 0; border-bottom:1px solid var(--trait); }
+.heure-j:last-child { border-bottom:0; }
+.heure-j b { width:84px; font-weight:600; }
+.heure-j .h { margin-left:auto; border:1px solid var(--trait-net); border-radius:6px; padding:6px 12px; font-weight:600; font-variant-numeric:tabular-nums; }
 /* Écran verrouillé */
 .verrou { position:absolute; inset:0; background:linear-gradient(160deg,#1f3b37,#0b1513 70%); color:#fff; display:flex; flex-direction:column; align-items:center; }
 .verrou .heure { font-size:76px; font-weight:300; margin-top:90px; letter-spacing:-.02em; }
