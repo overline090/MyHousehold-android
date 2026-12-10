@@ -30,6 +30,13 @@ valider (planche : `sante/planche.png`).
 python3 docs/mockups/sante/generer.py && SOURCE=docs/mockups/sante node docs/mockups/c6/rendre.js
 ```
 
+**Tâches longues, date de début des tâches de fond, tâches récurrentes sur l'accueil**
+sont dans [`longues/`](longues/), à valider (planche : `longues/planche.png`).
+
+```bash
+python3 docs/mockups/longues/generer.py && SOURCE=docs/mockups/longues SORTIE=docs/mockups/longues/png node docs/mockups/c6/rendre.js
+```
+
 | Fichier | Écran |
 |---|---|
 | `1-accueil.html` | L'accueil : ce qui est en retard, mes tâches du jour, les rendez-vous de la semaine |
