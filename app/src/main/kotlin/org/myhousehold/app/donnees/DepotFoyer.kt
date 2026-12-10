@@ -109,15 +109,15 @@ class DepotFoyer(private val base: BaseLocale, private val file: FileDEnvoi) {
                 )
                 // Une tâche de fond qui commence plus tard : avant, elle attend ;
                 // jamais faite, son délai court depuis ce jour.
-                SorteDeTache.DE_FOND -> if (tache.debutSerie == null) affichee else affichee.copy(
+                SorteDeTache.DE_FOND -> tache.debutSerie?.let { debut -> affichee.copy(
                     etatDeFond = etatDeFond(
                         derniereFois = liste.filter { it.etat == EtatOccurrence.FAITE }.mapNotNull { it.faiteLe }.maxOrNull(),
                         delai = tache.delaiMaximum,
                         seuilAlerte = tache.seuilAlerte,
                         maintenant = maintenant(),
-                        debut = tache.debutSerie.atStartOfDayIn(zone),
+                        debut = debut.atStartOfDayIn(zone),
                     ),
-                )
+                ) } ?: affichee
                 else -> affichee.copy(avancement = avancement(tache.sorte, liste, aujourdHui, tache.debutSerie))
             }
         }

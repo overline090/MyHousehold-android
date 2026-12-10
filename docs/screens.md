@@ -91,6 +91,7 @@ semaine ?*
 
 | Section | Contenu | Visible si |
 |---|---|---|
+| En cours | Tâches longues commencées et pas terminées, la plus pressée d'abord, avec « Fait aujourd'hui » | il y en a |
 | En retard | Tâches `MISSED`, tâches de fond `OVERDUE`, tâches ponctuelles dont la date limite est passée | il y en a |
 | Mes tâches du jour | Occurrences assignées à moi, échéance aujourd'hui | toujours |
 | À venir | Mes tâches (et celles ouvertes à tous) des prochains jours, jusqu'à l'horizon réglé dans Réglages : 3, 7 (défaut), 14 ou 30 jours, ou « Non ». Elles se cochent d'avance | il y en a, et l'horizon n'est pas « Non » |
@@ -184,6 +185,11 @@ range ses corvées.
 Le groupe porte une couleur, reprise en liste comme repère, et son écran montre ses
 tâches avec le compte de ce qui reste à faire.
 
+**Gérer les groupes.** Dans Tâches, le filtre « Groupes » montre « Gérer les
+groupes » : créer un groupe (nom, icône de la liste ou emoji, couleur), le modifier,
+le monter ou le descendre, le supprimer — ses tâches restent, sans groupe. Le
+formulaire d'une tâche propose aussi « Nouveau groupe », aussitôt choisi.
+
 ### Créer ou modifier une tâche
 
 Le formulaire difficile du projet. Il doit rester compréhensible sans connaître
@@ -266,6 +272,22 @@ compter le temps écoulé.
 fois porte « Révoquer », puis « Retirer pour de bon » : une saisie faite par erreur, ou
 pas vraiment faite, quitte le journal, et l'état repart de la précédente. Chacun
 révoque les siennes ; qui gère les tâches, celles de tous.
+
+**Commence le.** Une tâche de fond peut commencer plus tard : avant ce jour, elle
+attend, grisée, et ne compte rien. Jamais faite, son délai court depuis ce jour.
+
+## 4 bis. Tâches longues
+
+Rénover la terrasse, trier le grenier : des tâches qui durent des semaines, avec ou
+sans date limite, et un début facultatif (maquettes `docs/mockups/longues/`).
+
+- **« Fait aujourd'hui »**, depuis la liste, la fiche ou l'accueil : une fois par
+  personne et par jour, avec une note facultative, et « Annuler ».
+- **« Terminée… »**, après confirmation : la tâche passe sous le filtre « Terminées »,
+  son journal est gardé, et « Reprendre » la ramène.
+- La fiche montre trois chiffres (travaillé N jours, depuis le, reste N jours), les
+  quatorze derniers jours et le journal (jour, qui, note).
+- Orange une semaine avant la date limite, rouge après.
 
 ## 5. Agenda
 
@@ -392,6 +414,9 @@ foyer qui désigne un mauvais élève crée des conflits au lieu d'en résoudre.
   ouvrir l'app. Une tâche faite ailleurs retire sa notification.
 - **Tâches à venir sur l'accueil** : Non, 3, 7, 14 ou 30 jours (maquette
   `37-accueil-a-venir.html`).
+- **Tâches récurrentes sur l'accueil** : activé par défaut, propre au téléphone.
+  Masquées, elles restent dans Tâches, leurs rappels sonnent toujours, et l'accueil
+  dit « N tâches récurrentes aujourd'hui, masquées · Voir dans Tâches ».
 - Synchronisation : état, dernière synchro, nombre de mutations en attente,
   « Synchroniser maintenant », et un bouton de diagnostic qui copie l'état technique
   (sans jeton) pour un rapport de bug.
