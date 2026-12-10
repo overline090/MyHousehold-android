@@ -85,6 +85,26 @@ class ModeleFicheTache(private val depot: DepotFoyer, tacheId: String) : ViewMod
         depot.changerDetails(tache.id, tache.description?.let { basculerCase(it, rang, cochee) })
     }
 
+    // ── Tâche longue ──
+    fun faitAujourdHui(note: String?) = viewModelScope.launch {
+        val t = fiche.value?.affichee?.tache ?: return@launch
+        depot.noterUnJour(t.id, note)
+    }
+
+    fun annulerMonJour() = viewModelScope.launch {
+        val mien = fiche.value?.affichee?.monJour ?: return@launch
+        depot.decocher(mien.id)
+    }
+
+    fun changerNote(saisieId: String, note: String?) = viewModelScope.launch {
+        val t = fiche.value?.affichee?.tache ?: return@launch
+        depot.changerNote(t.id, saisieId, note)
+    }
+
+    fun terminer() = viewModelScope.launch { fiche.value?.affichee?.tache?.let { depot.terminer(it.id) } }
+
+    fun reprendre() = viewModelScope.launch { fiche.value?.affichee?.tache?.let { depot.reprendre(it.id) } }
+
     fun annuler() = viewModelScope.launch {
         val a = fiche.value?.affichee?.avancement as? Avancement.Faite ?: return@launch
         depot.decocher(a.occurrenceId)
@@ -150,6 +170,19 @@ fun EcranFicheTache(
                     }
                 }
                 Text(ligne.enClair(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+
+            if (ligne.tache.sorte == SorteDeTache.LONGUE) {
+                FicheLongue(f, moi, aujourdHui, modele)
+                ligne.tache.description?.takeIf { it.isNotBlank() }?.let { details ->
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        TitreDeSection("Détails")
+                        val reglages by LocalContext.current.conteneur.synchro.detection.collectAsStateWithLifecycle()
+                        DetailsRiches(details, reglages = reglages, onCase = { rang, cochee -> modele.cocherCase(rang, cochee) })
+                    }
+                }
+                JournalLongue(f, aujourdHui)
+                return@Column
             }
 
             // Où elle en est, en grand : c'est ce qu'on vient chercher.

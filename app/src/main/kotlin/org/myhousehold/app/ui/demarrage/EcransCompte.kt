@@ -276,6 +276,7 @@ fun EcranReprise(
                 Ligne("Tâches récurrentes", reprise.recurrentes.toString())
                 Ligne("Tâches de fond", reprise.deFond.toString())
                 Ligne("Tâches ponctuelles", reprise.ponctuelles.toString())
+                if (reprise.longues > 0) Ligne("Tâches longues", reprise.longues.toString())
                 Ligne("Groupes de tâches", reprise.groupes.toString())
                 Ligne("Rendez-vous", reprise.rendezVous.toString())
             }

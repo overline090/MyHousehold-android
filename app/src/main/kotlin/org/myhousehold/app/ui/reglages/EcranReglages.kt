@@ -62,6 +62,7 @@ fun EcranReglages(
     val rappelsActifs by preferences.rappelsActifs.collectAsStateWithLifecycle()
     val rappels by preferences.rappels.collectAsStateWithLifecycle()
     val joursAVenir by preferences.joursAVenir.collectAsStateWithLifecycle()
+    val recurrentesAccueil by preferences.recurrentesAccueil.collectAsStateWithLifecycle()
     val agendaTelephone by LocalContext.current.conteneur.agendaTelephone.etat.collectAsStateWithLifecycle()
 
     Column(modifier = modifier.fillMaxSize()) {
@@ -124,6 +125,22 @@ fun EcranReglages(
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                    }
+                }
+            }
+            item {
+                CarteFoyer(modifier = Modifier.clickable { preferences.choisirRecurrentesAccueil(!recurrentesAccueil) }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Tâches récurrentes sur l’accueil", style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                "Poubelles, lave-vaisselle… Masquées, elles restent dans Tâches et leurs rappels sonnent toujours.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Switch(checked = recurrentesAccueil, onCheckedChange = preferences::choisirRecurrentesAccueil)
                     }
                 }
             }

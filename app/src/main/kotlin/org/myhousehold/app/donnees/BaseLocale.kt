@@ -30,7 +30,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         SantePeseeEntite::class,
         SanteRappelEntite::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 @TypeConverters(Convertisseurs::class)
@@ -123,6 +123,13 @@ abstract class BaseLocale : RoomDatabase() {
             }
         }
 
+        /** v0.15 : les tâches longues, qu'on déclare terminées. */
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `tache` ADD COLUMN `termineeLe` INTEGER")
+            }
+        }
+
         @Volatile
         private var instance: BaseLocale? = null
 
@@ -138,7 +145,7 @@ abstract class BaseLocale : RoomDatabase() {
                     // foyer utilisé seul n'existent nulle part ailleurs.
                     // Une migration manquante doit casser au
                     // développement, pas effacer chez l'utilisateur.
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                     .build()
                     .also { instance = it }
             }

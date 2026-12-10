@@ -26,6 +26,7 @@ fun TacheEntite.versServeur(): JSONObject {
                 SorteDeTache.RECURRENTE -> "SCHEDULED"
                 SorteDeTache.DE_FOND -> "BACKGROUND"
                 SorteDeTache.PONCTUELLE -> "ONE_OFF"
+                SorteDeTache.LONGUE -> "LONG"
             },
         )
         .put(
@@ -50,14 +51,19 @@ fun TacheEntite.versServeur(): JSONObject {
                 SorteDeTache.DE_FOND -> {
                     delaiMaximumSecondes?.takeIf { it >= 60 }?.let { put("maxIntervalSeconds", it) }
                     put("warnRatio", seuilAlerte)
+                    put("startsOn", debutSerie.ouNul())
                 }
                 SorteDeTache.PONCTUELLE -> put("dueDate", dateLimite.ouNul())
+                SorteDeTache.LONGUE -> {
+                    put("dueDate", dateLimite.ouNul())
+                    put("startsOn", debutSerie.ouNul())
+                }
             }
         }
 }
 
 fun GroupeEntite.versServeur(): JSONObject =
-    JSONObject().put("name", nom).put("color", couleur).put("position", position)
+    JSONObject().put("name", nom).put("color", couleur).put("position", position).put("icon", icone.ouNul())
 
 fun RendezVousEntite.versServeur(): JSONObject = JSONObject()
     .put("title", titre)

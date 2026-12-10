@@ -7,6 +7,9 @@ import kotlinx.datetime.Instant
 enum class EtatDeFond {
     /** Jamais faite : il n'y a pas de temps écoulé à afficher. */
     JAMAIS_FAITE,
+
+    /** Sa date de début n'est pas arrivée : elle attend, et ne compte rien. */
+    PAS_COMMENCEE,
     OK,
     BIENTOT,
     EN_RETARD,
@@ -33,9 +36,15 @@ fun etatDeFond(
     delai: Duration?,
     seuilAlerte: Double = 0.8,
     maintenant: Instant,
+    /** Le début de son premier jour, au fuseau du foyer ; null : tout de suite. */
+    debut: Instant? = null,
 ): EtatTacheDeFond {
     if (derniereFois == null) {
-        return EtatTacheDeFond(EtatDeFond.JAMAIS_FAITE, null, null)
+        if (debut == null) return EtatTacheDeFond(EtatDeFond.JAMAIS_FAITE, null, null)
+        if (maintenant < debut) return EtatTacheDeFond(EtatDeFond.PAS_COMMENCEE, null, delai?.let { debut + it })
+        if (delai == null) return EtatTacheDeFond(EtatDeFond.JAMAIS_FAITE, null, null)
+        // Jamais faite, mais commencée : le délai court depuis son début.
+        return EtatTacheDeFond(selon(maintenant - debut, delai, seuilAlerte), null, debut + delai)
     }
 
     // Une action se déclare dans le passé, jamais dans le futur ; par
@@ -47,11 +56,11 @@ fun etatDeFond(
         return EtatTacheDeFond(EtatDeFond.OK, ecoule, null)
     }
 
-    val etat = when {
-        ecoule >= delai -> EtatDeFond.EN_RETARD
-        ecoule >= delai * seuilAlerte -> EtatDeFond.BIENTOT
-        else -> EtatDeFond.OK
-    }
+    return EtatTacheDeFond(selon(ecoule, delai, seuilAlerte), ecoule, derniereFois + delai)
+}
 
-    return EtatTacheDeFond(etat, ecoule, derniereFois + delai)
+private fun selon(ecoule: Duration, delai: Duration, seuilAlerte: Double): EtatDeFond = when {
+    ecoule >= delai -> EtatDeFond.EN_RETARD
+    ecoule >= delai * seuilAlerte -> EtatDeFond.BIENTOT
+    else -> EtatDeFond.OK
 }

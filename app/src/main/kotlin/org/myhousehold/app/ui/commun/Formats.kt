@@ -56,6 +56,43 @@ fun LocalDate.enClairCourt(aujourdHui: LocalDate = Clock.System.todayIn(TimeZone
         else -> "${JOURS[dayOfWeek]} $dayOfMonth"
     }
 
+/** « 1er mars », avec l'année si ce n'est pas celle d'aujourd'hui. */
+fun LocalDate.enClairJourMois(aujourdHui: LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault())): String {
+    val jour = if (dayOfMonth == 1) "1er" else dayOfMonth.toString()
+    return if (year == aujourdHui.year) "$jour ${MOIS[monthNumber - 1]}" else "$jour ${MOIS[monthNumber - 1]} $year"
+}
+
+/** « Dim. 6 », « Aujourd'hui », « Hier » : le jour d'une saisie au journal. */
+fun LocalDate.enClairJournal(aujourdHui: LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault())): String =
+    when (aujourdHui.daysUntil(this)) {
+        0 -> "Aujourd’hui"
+        -1 -> "Hier"
+        else -> {
+            val nom = JOURS.getValue(dayOfWeek)
+            val court = "${nom.take(3).replaceFirstChar { it.uppercase() }}. $dayOfMonth"
+            if (aujourdHui.daysUntil(this) < -150) "$court ${MOIS[monthNumber - 1].take(4)}." else court
+        }
+    }
+
+/** L'initiale du jour de la semaine : L, M, M, J, V, S, D. */
+fun LocalDate.initialeDuJour(): String = JOURS.getValue(dayOfWeek).take(1).uppercase()
+
+/** « 3 nov. » : le jour et le mois abrégé. */
+fun LocalDate.enClairAbrege(): String {
+    val mois = MOIS[monthNumber - 1]
+    return "$dayOfMonth ${if (mois.length <= 4) mois else mois.take(3) + "."}"
+}
+
+/** « 1 jour », « 12 jours ». */
+fun joursEnClair(n: Int): String = if (n == 1) "1 jour" else "$n jours"
+
+/** Le temps qui reste : en jours tant qu'on les compte, puis en mois et en années. */
+fun resteEnClair(jours: Int): String = when {
+    jours <= 60 -> joursEnClair(jours)
+    jours < 730 -> "${Math.round(jours / 30.4)} mois"
+    else -> "${Math.round(jours / 365.0)} ans"
+}
+
 /** « 15 septembre 2027 » : la date entière, quand elle est lointaine. */
 fun LocalDate.enClairLong(): String = "$dayOfMonth ${MOIS[monthNumber - 1]} $year"
 
@@ -127,6 +164,8 @@ fun TacheAffichee.enClair(): String = when (tache.sorte) {
         val etat = etatDeFond
         val delai = tache.delaiMaximum?.enClairDelai()
         when {
+            etat?.etat == EtatDeFond.PAS_COMMENCEE ->
+                listOfNotNull(tache.debutSerie?.let { "commence le ${it.enClairJourMois()}" }, delai).joinToString(" — ")
             etat == null || etat.etat == EtatDeFond.JAMAIS_FAITE ->
                 listOfNotNull("jamais faite", delai).joinToString(" — ")
             else -> listOfNotNull(
@@ -135,6 +174,12 @@ fun TacheAffichee.enClair(): String = when (tache.sorte) {
             ).joinToString(" — ")
         }
     }
+
+    SorteDeTache.LONGUE -> listOfNotNull(
+        "Longue",
+        tache.dateLimite?.let { "avant le ${it.enClairJourMois()}" } ?: "sans date limite",
+        etatLongue?.joursRestants?.takeIf { it >= 0 && tache.termineeLe == null }?.let { "reste ${resteEnClair(it)}" },
+    ).joinToString(" · ")
 
     SorteDeTache.PONCTUELLE -> when (val limite = tache.dateLimite) {
         null -> "Une seule fois — sans date limite"

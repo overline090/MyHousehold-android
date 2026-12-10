@@ -54,6 +54,14 @@ import org.myhousehold.app.ui.reglages.versionProposee
 import org.myhousehold.app.ui.theme.couleurAlerte
 import org.myhousehold.app.ui.theme.couleurAlerteFond
 import org.myhousehold.core.EtatOccurrence
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.ButtonDefaults
+import org.myhousehold.app.ui.theme.OutlinedButton
+import org.myhousehold.app.ui.commun.joursEnClair
+import org.myhousehold.app.ui.commun.enClairJourMois
+import org.myhousehold.app.ui.taches.Ton
+import org.myhousehold.app.ui.taches.etatEnMots
 import org.myhousehold.core.RendezVous
 
 /**
@@ -73,6 +81,7 @@ fun EcranAccueil(
     onPlusDOptions: (type: TypeAjout, titre: String, jour: LocalDate) -> Unit,
     modifier: Modifier = Modifier,
     onOuvrirSante: () -> Unit = {},
+    onVoirTaches: () -> Unit = {},
 ) {
     val etat by modele.etat.collectAsStateWithLifecycle()
     var ajoutOuvert by rememberSaveable { mutableStateOf(false) }
@@ -103,6 +112,18 @@ fun EcranAccueil(
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, top = 0.dp, end = 16.dp, bottom = 24.dp),
             ) {
                 item(key = "sante") { TuilesSante(onOuvrir = onOuvrirSante) }
+                // Les tâches longues d'abord : un jour de travail se note
+                // d'ici, sans ouvrir la fiche.
+                if (etat.enCours.isNotEmpty()) {
+                    item { TitreDeSection("En cours", Modifier.padding(top = 6.dp, bottom = 6.dp), compte = etat.enCours.size) }
+                    items(etat.enCours, key = { "longue-" + it.tache.id }) { ligne ->
+                        CarteEnCours(
+                            ligne = ligne,
+                            onAvancer = { modele.avancer(ligne) },
+                            onOuvrir = { onOuvrirTache(ligne.tache.id) },
+                        )
+                    }
+                }
                 if (etat.enRetard.isNotEmpty() || etat.tachesDeFondEnRetard.isNotEmpty()) {
                     item { TitreDeSection("En retard", Modifier.padding(top = 6.dp, bottom = 6.dp), compte = etat.enRetard.size + etat.tachesDeFondEnRetard.size) }
 
@@ -144,6 +165,23 @@ fun EcranAccueil(
                         onDecocher = { modele.decocher(ligne.occurrence.id) },
                         onOuvrir = { onOuvrirTache(ligne.tache.id) },
                     )
+                }
+                if (etat.recurrentesMasquees > 0) {
+                    item(key = "masquees") {
+                        Row(
+                            modifier = Modifier.padding(start = 10.dp, top = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            val n = etat.recurrentesMasquees
+                            Text(
+                                if (n == 1) "1 tâche récurrente aujourd’hui, masquée." else "$n tâches récurrentes aujourd’hui, masquées.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            TextButton(onClick = onVoirTaches) { Text("Voir dans Tâches") }
+                        }
+                    }
                 }
 
                 // Ce qui arrive après aujourd'hui, jusqu'à l'horizon réglé : on
@@ -299,6 +337,52 @@ private fun LigneTacheDeFond(
                 )
             }
             TextButton(onClick = onFaite) { Text("C’est fait") }
+        }
+    }
+}
+
+/** Une tâche longue sur l'accueil : où elle en est, et « Fait aujourd’hui ». */
+@Composable
+private fun CarteEnCours(ligne: TacheAffichee, onAvancer: () -> Unit, onOuvrir: () -> Unit) {
+    val etat = ligne.etatEnMots()
+    val couleur = when (etat?.second) {
+        Ton.RETARD -> nuancier().rouge
+        Ton.ATTENTION -> nuancier().alerte
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val presse = etat?.second == Ton.RETARD || etat?.second == Ton.ATTENTION
+    val detail = listOfNotNull(
+        ligne.joursTravailles.size.takeIf { it > 0 }?.let { "${joursEnClair(it)} de travail" },
+        if (presse) {
+            etat?.first?.replaceFirstChar { it.lowercase() }
+        } else {
+            ligne.tache.dateLimite?.let { "avant le ${it.enClairJourMois()}" } ?: "sans date limite"
+        },
+    ).joinToString(" · ").replaceFirstChar { it.uppercase() }
+
+    Rang(
+        etat = when (etat?.second) {
+            Ton.RETARD -> EtatDeLigne.ROUGE
+            Ton.ATTENTION -> EtatDeLigne.AMBRE
+            else -> null
+        },
+        onClick = onOuvrir,
+    ) {
+        Column {
+            Text(ligne.tache.titre, style = MaterialTheme.typography.titleMedium)
+            Text(detail, style = MaterialTheme.typography.bodyMedium, color = couleur)
+            OutlinedButton(
+                onClick = onAvancer,
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+            ) {
+                Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(
+                    if (ligne.monJour != null) "Fait aujourd’hui · annuler" else "Fait aujourd’hui",
+                    modifier = Modifier.padding(start = 6.dp),
+                )
+            }
         }
     }
 }

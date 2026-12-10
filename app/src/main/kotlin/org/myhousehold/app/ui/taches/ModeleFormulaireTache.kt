@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.datetime.Clock
 import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
@@ -76,6 +77,10 @@ data class EtatFormulaire(
 
     val delai: Duration? = 14.days,
     val dateLimite: LocalDate? = null,
+    /** De fond et longue : le jour où elle commence ; null, tout de suite. */
+    val commence: LocalDate? = null,
+    /** Longue : gardée telle quelle quand on la modifie. */
+    val termineeLe: Instant? = null,
 
     val enregistree: Boolean = false,
     /** La tâche à modifier est lue : ses détails peuvent aller dans l'éditeur. */
@@ -95,7 +100,12 @@ data class EtatFormulaire(
 
     val enregistrable: Boolean
         get() = titre.isNotBlank() &&
-            (sorte != SorteDeTache.RECURRENTE || (repetition != null && tousLesNJours in 1..MAX_JOURS))
+            (sorte != SorteDeTache.RECURRENTE || (repetition != null && tousLesNJours in 1..MAX_JOURS)) &&
+            !limiteAvantDebut
+
+    /** Une date limite avant le début ne veut rien dire. */
+    val limiteAvantDebut: Boolean
+        get() = sorte == SorteDeTache.LONGUE && commence != null && dateLimite != null && dateLimite < commence
 
     /**
      * Les trois prochaines fois. C'est ce qui rend une répétition
@@ -150,6 +160,14 @@ class ModeleFormulaireTache(
         _etat.value = transformation(_etat.value)
     }
 
+    /** Un groupe créé depuis le formulaire : il est aussitôt choisi. */
+    fun creerGroupe(groupe: GroupeDeTaches) {
+        viewModelScope.launch {
+            depot.enregistrerGroupe(groupe)
+            _etat.value = _etat.value.copy(groupes = _etat.value.groupes + groupe, groupeId = groupe.id)
+        }
+    }
+
     /** [details] : le HTML de l'éditeur, que l'écran tient dans son propre état. */
     fun enregistrer(details: String? = _etat.value.description) {
         val etat = _etat.value
@@ -167,9 +185,14 @@ class ModeleFormulaireTache(
             modeAssignation = ModeAssignation.QUICONQUE,
             repetition = if (etat.sorte == SorteDeTache.RECURRENTE) etat.repetition else null,
             heure = if (etat.sorte == SorteDeTache.RECURRENTE) etat.heure else null,
-            debutSerie = if (etat.sorte == SorteDeTache.RECURRENTE) etat.premierJour else null,
+            debutSerie = when (etat.sorte) {
+                SorteDeTache.RECURRENTE -> etat.premierJour
+                SorteDeTache.DE_FOND, SorteDeTache.LONGUE -> etat.commence
+                SorteDeTache.PONCTUELLE -> null
+            },
             delaiMaximum = if (etat.sorte == SorteDeTache.DE_FOND) etat.delai else null,
-            dateLimite = if (etat.sorte == SorteDeTache.PONCTUELLE) etat.dateLimite else null,
+            dateLimite = if (etat.sorte == SorteDeTache.PONCTUELLE || etat.sorte == SorteDeTache.LONGUE) etat.dateLimite else null,
+            termineeLe = if (etat.sorte == SorteDeTache.LONGUE) etat.termineeLe else null,
         )
 
         viewModelScope.launch {
@@ -202,6 +225,8 @@ private fun Tache.versFormulaire(groupes: List<GroupeDeTaches>): EtatFormulaire 
         premierJour = debutSerie ?: Clock.System.todayIn(TimeZone.currentSystemDefault()),
         delai = delaiMaximum,
         dateLimite = dateLimite,
+        commence = if (sorte == SorteDeTache.DE_FOND || sorte == SorteDeTache.LONGUE) debutSerie else null,
+        termineeLe = termineeLe,
     )
 
     return when (val regle = repetition) {

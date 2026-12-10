@@ -356,7 +356,7 @@ class Synchronisation(
             .distinctBy { it.id } +
             // Le journal récent des tâches de fond, avec les identifiants du serveur :
             // une saisie se révoque ensuite par son identifiant, même hors ligne.
-            taches.filter { it.optString("kind") == "BACKGROUND" }.flatMap { t ->
+            taches.filter { it.optString("kind") == "BACKGROUND" || it.optString("kind") == "LONG" }.flatMap { t ->
                 val journal = t.optJSONArray("recentDone")
                 if (journal != null) {
                     journal.objets().map { e ->
@@ -527,6 +527,7 @@ class Synchronisation(
         sorte = when (t.optString("kind")) {
             "BACKGROUND" -> SorteDeTache.DE_FOND
             "ONE_OFF" -> SorteDeTache.PONCTUELLE
+            "LONG" -> SorteDeTache.LONGUE
             else -> SorteDeTache.RECURRENTE
         }.name,
         groupeId = t.optJSONObject("group")?.optString("id")?.takeIf { it in groupes },
@@ -546,6 +547,7 @@ class Synchronisation(
         delaiMaximumSecondes = if (t.isNull("maxIntervalSeconds")) null else t.optLong("maxIntervalSeconds"),
         seuilAlerte = t.optDouble("warnRatio", 0.8),
         dateLimite = t.texte("dueDate")?.take(10),
+        termineeLe = t.texte("finishedAt")?.let { Instant.parse(it).toEpochMilliseconds() },
         modifieeLe = maintenant,
     )
 

@@ -31,6 +31,7 @@ data class ResumeDeReprise(
     val recurrentes: Int,
     val deFond: Int,
     val ponctuelles: Int,
+    val longues: Int = 0,
     val groupes: Int,
     val rendezVous: Int,
 )
@@ -84,6 +85,7 @@ class LiaisonServeur(
             recurrentes = taches.count { it.sorte == SorteDeTache.RECURRENTE.name },
             deFond = taches.count { it.sorte == SorteDeTache.DE_FOND.name },
             ponctuelles = taches.count { it.sorte == SorteDeTache.PONCTUELLE.name },
+            longues = taches.count { it.sorte == SorteDeTache.LONGUE.name },
             groupes = base.groupes().tous().size,
             rendezVous = base.rendezVous().tous().count { !it.importe },
         )
@@ -110,9 +112,19 @@ class LiaisonServeur(
                     tache.communs().put("kind", "ONE_OFF")
                         .apply { tache.dateLimite?.let { put("dueDate", it) } },
                 )
+                SorteDeTache.LONGUE.name -> recurrentesEtPonctuelles.put(
+                    tache.communs().put("kind", "LONG").apply {
+                        tache.dateLimite?.let { put("dueDate", it) }
+                        tache.debutSerie?.let { put("startsOn", it) }
+                        tache.termineeLe?.let { put("finishedAt", Instant.fromEpochMilliseconds(it).toString()) }
+                        val jours = base.occurrences().saisiesFaites(tache.id)
+                        if (jours.isNotEmpty()) put("workedAt", JSONArray(jours.map { Instant.fromEpochMilliseconds(it).toString() }))
+                    },
+                )
                 SorteDeTache.DE_FOND.name -> deFond.put(
                     tache.communs().apply {
                         tache.delaiMaximumSecondes?.takeIf { it >= 60 }?.let { put("maxIntervalSeconds", it) }
+                        tache.debutSerie?.let { put("startsOn", it) }
                         base.occurrences().derniereFois(tache.id)?.let {
                             put("lastDoneAt", Instant.fromEpochMilliseconds(it).toString())
                         }

@@ -11,7 +11,7 @@ import kotlin.time.Duration
  * pour qu'il n'y ait rien à traduire mentalement en lisant les deux.
  */
 
-/** Les trois façons d'être due. C'est le seul axe qui change. */
+/** Les quatre façons d'être due. C'est le seul axe qui change. */
 enum class SorteDeTache {
     /** À une date, selon une répétition. */
     RECURRENTE,
@@ -21,6 +21,13 @@ enum class SorteDeTache {
 
     /** Une seule fois, avec ou sans date limite. */
     PONCTUELLE,
+
+    /**
+     * Un chantier de plusieurs jours — rénover la terrasse. Chaque jour, on
+     * note qu'on y a travaillé ; on la déclare terminée quand elle l'est.
+     * Date limite facultative.
+     */
+    LONGUE,
 }
 
 enum class EtatOccurrence { A_FAIRE, FAITE, PASSEE, MANQUEE }
@@ -103,13 +110,19 @@ data class Tache(
     val delaiDeGrace: Duration? = null,
     val debutSerie: LocalDate? = null,
     val finSerie: LocalDate? = null,
+    // `debutSerie` sert aussi de « Commence le » à une tâche de fond ou
+    // longue : avant ce jour, elle attend.
 
     // De fond
     val delaiMaximum: Duration? = null,
     val seuilAlerte: Double = 0.8,
 
-    // Ponctuelle
+    // Ponctuelle et longue
     val dateLimite: LocalDate? = null,
+
+    // Longue
+    /** Quand elle a été déclarée terminée. Null : en cours. */
+    val termineeLe: Instant? = null,
 ) {
     val coherente: Boolean
         get() = when (sorte) {
@@ -127,6 +140,12 @@ data class Tache(
 
             SorteDeTache.PONCTUELLE ->
                 repetition == null && rruleBrute == null && delaiMaximum == null &&
+                    modeAssignation != ModeAssignation.TOUR_DE_ROLE &&
+                    assignationCoherente(modeAssignation, participants)
+
+            SorteDeTache.LONGUE ->
+                repetition == null && rruleBrute == null && delaiMaximum == null && heure == null &&
+                    (debutSerie == null || dateLimite == null || debutSerie <= dateLimite) &&
                     modeAssignation != ModeAssignation.TOUR_DE_ROLE &&
                     assignationCoherente(modeAssignation, participants)
         }

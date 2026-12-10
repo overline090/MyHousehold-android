@@ -109,8 +109,15 @@ interface OccurrenceDao {
     @Query("SELECT * FROM occurrence WHERE tacheId = :tacheId ORDER BY faiteLe DESC, jour DESC")
     fun fluxDeLaTache(tacheId: String): Flow<List<OccurrenceEntite>>
 
+    @Query("SELECT * FROM occurrence WHERE tacheId = :tacheId")
+    suspend fun deLaTache(tacheId: String): List<OccurrenceEntite>
+
     @Query("SELECT * FROM occurrence WHERE id = :id")
     suspend fun parId(id: String): OccurrenceEntite?
+
+    /** Les saisies d'une tâche longue : chaque jour où quelqu'un y a travaillé. */
+    @Query("SELECT faiteLe FROM occurrence WHERE tacheId = :tacheId AND etat = 'FAITE' AND faiteLe IS NOT NULL ORDER BY faiteLe")
+    suspend fun saisiesFaites(tacheId: String): List<Long>
 
     @Query("SELECT COUNT(*) FROM occurrence WHERE tacheId = :tacheId")
     suspend fun combienPourLaTache(tacheId: String): Int

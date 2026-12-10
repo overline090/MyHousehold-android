@@ -125,6 +125,7 @@ fun TacheEntite.versDomaine(): Tache {
         delaiMaximum = delaiMaximumSecondes?.seconds,
         seuilAlerte = seuilAlerte,
         dateLimite = dateLimite?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+        termineeLe = termineeLe?.let { Instant.fromEpochMilliseconds(it) },
     )
 }
 
@@ -146,6 +147,7 @@ fun Tache.versEntite(modifieeLe: Long): TacheEntite = TacheEntite(
     delaiMaximumSecondes = delaiMaximum?.inWholeSeconds,
     seuilAlerte = seuilAlerte,
     dateLimite = dateLimite?.toString(),
+    termineeLe = termineeLe?.toEpochMilliseconds(),
     modifieeLe = modifieeLe,
 )
 

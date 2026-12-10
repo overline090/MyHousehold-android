@@ -97,6 +97,9 @@ data class TacheEntite(
 
     val dateLimite: String? = null,
 
+    /** Tâche longue : quand elle a été déclarée terminée, en millisecondes. */
+    val termineeLe: Long? = null,
+
     val modifieeLe: Long = 0,
     val supprimeeLe: Long? = null,
 )

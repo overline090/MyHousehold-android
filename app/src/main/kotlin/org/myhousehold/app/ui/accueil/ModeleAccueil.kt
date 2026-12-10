@@ -22,6 +22,7 @@ import org.myhousehold.app.donnees.OccurrenceAffichee
 import org.myhousehold.app.donnees.PreferencesApp
 import org.myhousehold.app.donnees.TacheAffichee
 import org.myhousehold.core.EtatDeFond
+import org.myhousehold.core.EtatLongue
 import org.myhousehold.core.EtatOccurrence
 import org.myhousehold.core.Membre
 import org.myhousehold.core.RendezVous
@@ -45,9 +46,14 @@ data class EtatAccueil(
     val aVenir: List<OccurrenceAffichee> = emptyList(),
     val joursAVenir: Int = 0,
     val aSurveiller: List<TacheAffichee> = emptyList(),
+    /** Les tâches longues commencées et pas terminées : la plus pressée d'abord. */
+    val enCours: List<TacheAffichee> = emptyList(),
+    /** Mes tâches récurrentes du jour, quand le réglage les ôte de l'accueil. */
+    val recurrentesMasquees: Int = 0,
 ) {
     val toutEstFait: Boolean
-        get() = enRetard.isEmpty() && tachesDeFondEnRetard.isEmpty() &&
+        get() = enRetard.isEmpty() && tachesDeFondEnRetard.isEmpty() && enCours.isEmpty() &&
+            recurrentesMasquees == 0 &&
             mesTachesDuJour.none { it.occurrence.etat == EtatOccurrence.A_FAIRE }
 }
 
@@ -66,8 +72,13 @@ class ModeleAccueil(private val depot: DepotFoyer, preferences: PreferencesApp) 
             aujourdHui.atStartOfDayIn(TimeZone.currentSystemDefault()),
             finDeSemaine.atStartOfDayIn(TimeZone.currentSystemDefault()),
         ),
-        preferences.joursAVenir,
-    ) { occurrences, taches, moi, rendezVous, joursAVenir ->
+        combine(preferences.joursAVenir, preferences.recurrentesAccueil, ::Pair),
+    ) { toutes, taches, moi, rendezVous, (joursAVenir, avecRecurrentes) ->
+        // Masquées, les récurrentes quittent l'accueil, en retard compris.
+        // Elles restent dans Tâches, et leurs rappels sonnent toujours.
+        val recurrente = { o: OccurrenceAffichee -> o.tache.sorte == SorteDeTache.RECURRENTE }
+        val occurrences = if (avecRecurrentes) toutes else toutes.filterNot(recurrente)
+        val pourMoi = { o: OccurrenceAffichee -> o.occurrence.assigneId == null || o.occurrence.assigneId == moi?.id }
         val enRetard = occurrences.filter {
             it.occurrence.etat == EtatOccurrence.A_FAIRE &&
                 it.occurrence.jour != null && it.occurrence.jour!! < aujourdHui
@@ -82,6 +93,13 @@ class ModeleAccueil(private val depot: DepotFoyer, preferences: PreferencesApp) 
                 (ligne.occurrence.assigneId == null || ligne.occurrence.assigneId == moi?.id)
         }.sortedWith(compareBy({ it.occurrence.jour }, { it.tache.heure }, { it.tache.titre }))
         val deFond = taches.filter { it.tache.sorte == SorteDeTache.DE_FOND }
+        val urgence = listOf(EtatLongue.EN_RETARD, EtatLongue.BIENTOT, EtatLongue.EN_COURS)
+        val enCours = taches
+            .filter { it.tache.sorte == SorteDeTache.LONGUE && it.etatLongue?.etat in urgence }
+            .sortedWith(
+                compareBy<TacheAffichee>({ urgence.indexOf(it.etatLongue?.etat) }, { it.tache.dateLimite ?: LocalDate(9999, 12, 31) })
+                    .thenBy { it.tache.titre },
+            )
 
         EtatAccueil(
             chargement = false,
@@ -100,6 +118,15 @@ class ModeleAccueil(private val depot: DepotFoyer, preferences: PreferencesApp) 
             aVenir = aVenir,
             joursAVenir = joursAVenir,
             aSurveiller = deFond.filter { it.etatDeFond?.etat == EtatDeFond.BIENTOT },
+            enCours = enCours,
+            recurrentesMasquees = if (avecRecurrentes) {
+                0
+            } else {
+                toutes.count {
+                    recurrente(it) && it.occurrence.jour == aujourdHui && pourMoi(it) &&
+                        it.occurrence.etat != EtatOccurrence.PASSEE
+                }
+            },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EtatAccueil())
 
@@ -109,6 +136,14 @@ class ModeleAccueil(private val depot: DepotFoyer, preferences: PreferencesApp) 
 
     fun decocher(occurrenceId: String) {
         viewModelScope.launch { depot.decocher(occurrenceId) }
+    }
+
+    /** « Fait aujourd'hui » d'une tâche longue, ou l'annuler. */
+    fun avancer(affichee: TacheAffichee) {
+        viewModelScope.launch {
+            val mien = affichee.monJour
+            if (mien != null) depot.decocher(mien.id) else depot.noterUnJour(affichee.tache.id, null)
+        }
     }
 
     fun faireTacheDeFond(tacheId: String) {

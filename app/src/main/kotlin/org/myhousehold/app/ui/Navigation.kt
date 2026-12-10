@@ -288,6 +288,7 @@ private fun FoyerInstalle() {
                             onVoirAgenda = { navigation.navigate(Destination.AGENDA.route) },
                             onMiseAJour = { navigation.navigate(ROUTE_MISE_A_JOUR) },
                             onOuvrirSante = { aller(EntreeDuVolet.SANTE.route) },
+                            onVoirTaches = { aller(Destination.TACHES.route) },
                             onPlusDOptions = { type, titre, jour ->
                                 val texte = Uri.encode(titre)
                                 navigation.navigate(

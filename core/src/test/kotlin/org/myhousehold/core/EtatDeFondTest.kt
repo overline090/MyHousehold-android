@@ -54,3 +54,28 @@ class EtatDeFondTest {
         assertEquals(kotlin.time.Duration.ZERO, etat.ecoule)
     }
 }
+
+class EtatDeFondAvecDebutTest {
+    private val debut = Instant.parse("2026-10-01T00:00:00Z")
+
+    @Test
+    fun `avant son début, elle attend`() {
+        val etat = etatDeFond(null, 14.days, maintenant = Instant.parse("2026-09-20T12:00:00Z"), debut = debut)
+        assertEquals(EtatDeFond.PAS_COMMENCEE, etat.etat)
+        assertNull(etat.ecoule)
+        assertEquals(debut + 14.days, etat.prochaineFois)
+    }
+
+    @Test
+    fun `jamais faite, son délai court depuis son début`() {
+        assertEquals(EtatDeFond.OK, etatDeFond(null, 14.days, maintenant = debut + 4.days, debut = debut).etat)
+        assertEquals(EtatDeFond.EN_RETARD, etatDeFond(null, 14.days, maintenant = debut + 20.days, debut = debut).etat)
+    }
+
+    @Test
+    fun `une fois faite, elle suit la dernière fois`() {
+        val etat = etatDeFond(debut + 17.days, 14.days, maintenant = debut + 20.days, debut = debut)
+        assertEquals(EtatDeFond.OK, etat.etat)
+        assertEquals(3.days, etat.ecoule)
+    }
+}

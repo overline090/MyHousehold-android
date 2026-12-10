@@ -34,6 +34,10 @@ import org.myhousehold.app.ui.theme.couleurAlerteFond
 import org.myhousehold.app.ui.theme.couleurSucces
 import org.myhousehold.core.Avancement
 import org.myhousehold.core.EtatDeFond
+import org.myhousehold.core.EtatLongue
+import org.myhousehold.app.ui.commun.enClairJourMois
+import org.myhousehold.app.ui.commun.joursEnClair
+import org.myhousehold.app.ui.commun.resteEnClair
 import org.myhousehold.core.ModeAssignation
 import org.myhousehold.core.SorteDeTache
 
@@ -51,6 +55,25 @@ enum class Ton {
 /** Où en est la tâche, en quelques mots, et le ton qui va avec. */
 fun TacheAffichee.etatEnMots(aujourdHui: LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault())): Pair<String, Ton>? {
     if (!tache.active) return "En pause" to Ton.NEUTRE
+    if (tache.sorte == SorteDeTache.LONGUE) {
+        val e = etatLongue ?: return null
+        val restants = e.joursRestants
+        return when (e.etat) {
+            EtatLongue.PAS_COMMENCEE -> "Commence le ${tache.debutSerie?.enClairJourMois(aujourdHui).orEmpty()}" to Ton.NEUTRE
+            EtatLongue.TERMINEE ->
+                "Terminée${tache.termineeLe?.dansLaZone()?.date?.let { " le ${it.enClairJourMois(aujourdHui)}" }.orEmpty()}" to Ton.FAIT
+            EtatLongue.EN_RETARD -> {
+                val n = -(restants ?: 0)
+                (if (n == 1) "En retard d’un jour" else "En retard de $n jours") to Ton.RETARD
+            }
+            EtatLongue.BIENTOT ->
+                (if (restants == 0) "À finir aujourd’hui" else "Reste ${joursEnClair(restants ?: 0)}") to Ton.ATTENTION
+            EtatLongue.EN_COURS ->
+                if (monJour != null) "Fait aujourd’hui" to Ton.FAIT
+                else if (joursTravailles.isEmpty()) "Pas encore commencée" to Ton.NEUTRE
+                else "${joursEnClair(joursTravailles.size)} de travail" to Ton.A_FAIRE
+        }
+    }
     if (tache.sorte == SorteDeTache.DE_FOND) {
         val e = etatDeFond ?: return null
         val il = e.ecoule?.enClairApproximatif()?.let { "Faite il y a $it" } ?: "Jamais faite"
@@ -58,6 +81,8 @@ fun TacheAffichee.etatEnMots(aujourdHui: LocalDate = Clock.System.todayIn(TimeZo
             EtatDeFond.EN_RETARD -> "$il — en retard" to Ton.ATTENTION
             EtatDeFond.BIENTOT -> "$il — bientôt à refaire" to Ton.A_FAIRE
             EtatDeFond.JAMAIS_FAITE -> il to Ton.NEUTRE
+            EtatDeFond.PAS_COMMENCEE ->
+                "Commence le ${tache.debutSerie?.enClairJourMois(aujourdHui).orEmpty()}" to Ton.NEUTRE
             EtatDeFond.OK -> il to Ton.FAIT
         }
     }
@@ -88,9 +113,15 @@ fun TacheAffichee.etatEnMots(aujourdHui: LocalDate = Clock.System.todayIn(TimeZo
 /** Ce que le rond valide : quelque chose est dû, ou vient d'être fait (et s'annule). */
 val TacheAffichee.validable: Boolean
     get() = tache.active && (
-        tache.sorte == SorteDeTache.DE_FOND ||
+        (tache.sorte == SorteDeTache.DE_FOND && etatDeFond?.etat != EtatDeFond.PAS_COMMENCEE) ||
+            (tache.sorte == SorteDeTache.LONGUE && peutAvancer) ||
             avancement is Avancement.AFaire || avancement is Avancement.SansDate || avancement is Avancement.Faite
         )
+
+/** Une tâche longue sur laquelle on peut noter un jour : commencée et pas terminée. */
+val TacheAffichee.peutAvancer: Boolean
+    get() = tache.active && tache.sorte == SorteDeTache.LONGUE &&
+        etatLongue?.etat.let { it != EtatLongue.PAS_COMMENCEE && it != EtatLongue.TERMINEE }
 
 /** À qui c'est le tour, quand une tâche tourne. */
 fun TacheAffichee.tourDe(): String? {

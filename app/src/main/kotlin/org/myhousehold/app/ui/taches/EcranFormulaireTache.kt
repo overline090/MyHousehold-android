@@ -14,6 +14,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.foundation.layout.size
 import org.myhousehold.app.ui.theme.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -38,7 +40,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.Clock
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
 import org.myhousehold.app.ui.commun.CarteFoyer
 import org.myhousehold.app.ui.commun.ChampDate
 import org.myhousehold.app.ui.commun.TitreDeSection
@@ -55,6 +59,7 @@ private val SORTES = listOf(
     SorteDeTache.RECURRENTE to "Récurrente",
     SorteDeTache.DE_FOND to "De fond",
     SorteDeTache.PONCTUELLE to "Ponctuelle",
+    SorteDeTache.LONGUE to "Longue",
 )
 
 private val JOURS_COURTS = listOf(
@@ -86,6 +91,7 @@ fun EcranFormulaireTache(
     // qu'elle est chargée, une seule fois.
     val etatDetails = rememberRichTextState()
     var detailsCharges by rememberSaveable { mutableStateOf(false) }
+    var nouveauGroupe by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(etat.chargee) {
         if (etat.chargee && !detailsCharges) {
             etat.description?.let { etatDetails.setHtml(casesVersSymboles(it)) }
@@ -132,7 +138,7 @@ fun EcranFormulaireTache(
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            if (etat.groupes.isNotEmpty()) {
+            run {
                 TitreDeSection("Groupe")
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -150,7 +156,23 @@ fun EcranFormulaireTache(
                             label = { Text(groupe.nom) },
                         )
                     }
+                    FilterChip(
+                        selected = false,
+                        onClick = { nouveauGroupe = true },
+                        label = { Text("Nouveau groupe") },
+                        leadingIcon = { Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    )
                 }
+            }
+            if (nouveauGroupe) {
+                FicheGroupeDeTaches(
+                    groupe = null,
+                    position = etat.groupes.size,
+                    taches = 0,
+                    onEnregistrer = modele::creerGroupe,
+                    onSupprimer = {},
+                    onFermer = { nouveauGroupe = false },
+                )
             }
 
             // Sept crans, « Normale » au centre. Les crans négatifs ne
@@ -174,6 +196,7 @@ fun EcranFormulaireTache(
                 SorteDeTache.RECURRENTE -> ChampsRepetition(etat, modele)
                 SorteDeTache.DE_FOND -> ChampsDeFond(etat, modele)
                 SorteDeTache.PONCTUELLE -> ChampsPonctuelle(etat, modele)
+                SorteDeTache.LONGUE -> ChampsLongue(etat, modele)
             }
 
             val apercu = etat.apercu(zone)
@@ -343,6 +366,62 @@ private fun ChampsDeFond(etat: EtatFormulaire, modele: ModeleFormulaireTache) {
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+    ChampCommence(
+        etat, modele,
+        if (etat.commence != null) "Avant ce jour, elle attend. Jamais faite, son délai compte à partir de ce jour." else "Elle compte dès maintenant.",
+    )
+}
+
+/** « Commence le » : tout de suite, ou un jour choisi — avant, la tâche attend, grisée. */
+@Composable
+private fun ChampCommence(etat: EtatFormulaire, modele: ModeleFormulaireTache, aide: String) {
+    TitreDeSection("Commence le")
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(
+            selected = etat.commence == null,
+            onClick = { modele.modifier { it.copy(commence = null) } },
+            label = { Text("Tout de suite") },
+        )
+        FilterChip(
+            selected = etat.commence != null,
+            onClick = {
+                modele.modifier { it.copy(commence = it.commence ?: Clock.System.todayIn(TimeZone.currentSystemDefault())) }
+            },
+            label = { Text("Le…") },
+        )
+    }
+    etat.commence?.let { jour ->
+        ChampDate(
+            libelle = "Commence le",
+            valeur = jour,
+            onChange = { date -> modele.modifier { it.copy(commence = date) } },
+        )
+    }
+    Text(aide, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+private fun ChampsLongue(etat: EtatFormulaire, modele: ModeleFormulaireTache) {
+    ChampCommence(etat, modele, if (etat.commence != null) "Avant ce jour, elle attend, grisée." else "On peut y travailler dès aujourd’hui.")
+    ChampDate(
+        libelle = "Date limite",
+        valeur = etat.dateLimite,
+        onChange = { date -> modele.modifier { it.copy(dateLimite = date) } },
+        facultative = true,
+    )
+    if (etat.limiteAvantDebut) {
+        Text("La date limite précède la date de début.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+    }
+    CarteFoyer(
+        couleurFond = MaterialTheme.colorScheme.primaryContainer,
+        couleurBordure = MaterialTheme.colorScheme.primaryContainer,
+    ) {
+        Text(
+            "Chaque jour où quelqu’un y travaille, « Fait aujourd’hui » le note dans son journal. " +
+                "« Terminée » la clôt pour de bon. Orange une semaine avant la date limite, rouge après.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
 }
 
 @Composable

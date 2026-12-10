@@ -49,7 +49,8 @@ data class FoisPassee(
  * tâche quotidienne oubliée un jour le resterait pour toujours.
  */
 fun avancement(sorte: SorteDeTache, occurrences: List<Occurrence>, aujourdHui: LocalDate, debutSerie: LocalDate?): Avancement {
-    if (sorte == SorteDeTache.DE_FOND) return Avancement.Rien
+    // Une tâche de fond se lit par le temps écoulé, une longue par ses jours de travail.
+    if (sorte == SorteDeTache.DE_FOND || sorte == SorteDeTache.LONGUE) return Avancement.Rien
 
     if (sorte == SorteDeTache.PONCTUELLE) {
         val o = occurrences.firstOrNull() ?: return Avancement.Rien

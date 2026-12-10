@@ -30,7 +30,9 @@ enum class FiltreTaches(val libelle: String) {
     RECURRENTES("Récurrentes"),
     DE_FOND("De fond"),
     PONCTUELLES("Ponctuelles"),
+    LONGUES("Longues"),
     GROUPES("Groupes"),
+    TERMINEES("Terminées"),
 }
 
 data class EtatTaches(
@@ -38,6 +40,8 @@ data class EtatTaches(
     val filtre: FiltreTaches = FiltreTaches.TOUT,
     val taches: List<TacheAffichee> = emptyList(),
     val groupes: List<GroupeDeTaches> = emptyList(),
+    /** Combien de tâches dans chaque groupe, terminées comprises, quel que soit le filtre. */
+    val parGroupe: Map<String, Int> = emptyMap(),
 )
 
 class ModeleTaches(private val depot: DepotFoyer) : ViewModel() {
@@ -53,23 +57,39 @@ class ModeleTaches(private val depot: DepotFoyer) : ViewModel() {
             chargement = false,
             filtre = filtreCourant,
             taches = taches.filter { affichee ->
+                // Une tâche longue terminée quitte la liste ; elle se retrouve sous « Terminées ».
+                val terminee = affichee.tache.termineeLe != null
+                if (filtreCourant == FiltreTaches.TERMINEES) return@filter terminee
+                if (terminee) return@filter false
                 when (filtreCourant) {
                     FiltreTaches.TOUT, FiltreTaches.GROUPES -> true
                     FiltreTaches.A_FAIRE -> affichee.avancement is Avancement.AFaire ||
                         affichee.avancement is Avancement.SansDate ||
-                        affichee.etatDeFond?.etat == EtatDeFond.EN_RETARD
-                    FiltreTaches.FAITES -> affichee.avancement is Avancement.Faite
+                        affichee.etatDeFond?.etat == EtatDeFond.EN_RETARD ||
+                        (affichee.peutAvancer && affichee.monJour == null)
+                    FiltreTaches.FAITES -> affichee.avancement is Avancement.Faite || affichee.monJour != null
                     FiltreTaches.RECURRENTES -> affichee.tache.sorte == SorteDeTache.RECURRENTE
                     FiltreTaches.DE_FOND -> affichee.tache.sorte == SorteDeTache.DE_FOND
                     FiltreTaches.PONCTUELLES -> affichee.tache.sorte == SorteDeTache.PONCTUELLE
+                    FiltreTaches.LONGUES -> affichee.tache.sorte == SorteDeTache.LONGUE
+                    FiltreTaches.TERMINEES -> terminee
                 }
             },
             groupes = groupes,
+            parGroupe = taches.mapNotNull { it.tache.groupeId }.groupingBy { it }.eachCount(),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EtatTaches())
 
     fun filtrer(nouveau: FiltreTaches) {
         filtre.value = nouveau
+    }
+
+    /** « Fait aujourd'hui » sur une tâche longue ; un nouvel appui l'annule. */
+    fun avancer(affichee: TacheAffichee) {
+        viewModelScope.launch {
+            val mien = affichee.monJour
+            if (mien != null) depot.decocher(mien.id) else depot.noterUnJour(affichee.tache.id, null)
+        }
     }
 
     fun faireTacheDeFond(tacheId: String) {
@@ -83,13 +103,40 @@ class ModeleTaches(private val depot: DepotFoyer) : ViewModel() {
                 is Avancement.AFaire -> depot.cocher(a.occurrenceId)
                 is Avancement.SansDate -> depot.cocher(a.occurrenceId)
                 is Avancement.Faite -> depot.decocher(a.occurrenceId)
-                else -> if (affichee.tache.sorte == SorteDeTache.DE_FOND) depot.faireTacheDeFond(affichee.tache.id)
+                else -> when (affichee.tache.sorte) {
+                    SorteDeTache.DE_FOND -> depot.faireTacheDeFond(affichee.tache.id)
+                    SorteDeTache.LONGUE -> affichee.monJour?.let { depot.decocher(it.id) } ?: depot.noterUnJour(affichee.tache.id, null)
+                    else -> Unit
+                }
             }
         }
     }
 
     fun supprimer(tacheId: String) {
         viewModelScope.launch { depot.supprimerTache(tacheId) }
+    }
+
+    fun enregistrerGroupe(groupe: GroupeDeTaches) {
+        viewModelScope.launch { depot.enregistrerGroupe(groupe) }
+    }
+
+    /** Ses tâches restent, sans groupe. */
+    fun supprimerGroupe(groupeId: String) {
+        viewModelScope.launch { depot.supprimerGroupe(groupeId) }
+    }
+
+    /** Monter (-1) ou descendre (+1) un groupe : les positions se renumérotent. */
+    fun deplacerGroupe(groupe: GroupeDeTaches, sens: Int) {
+        val liste = etat.value.groupes.toMutableList()
+        val i = liste.indexOfFirst { it.id == groupe.id }
+        val j = i + sens
+        if (i < 0 || j !in liste.indices) return
+        liste.add(j, liste.removeAt(i))
+        viewModelScope.launch {
+            liste.forEachIndexed { position, g ->
+                if (g.position != position) depot.enregistrerGroupe(g.copy(position = position))
+            }
+        }
     }
 
     companion object {

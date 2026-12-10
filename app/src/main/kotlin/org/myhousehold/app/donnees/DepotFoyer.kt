@@ -16,6 +16,12 @@ import org.myhousehold.core.FoisPassee
 import org.myhousehold.core.avancement
 import org.myhousehold.core.dernieresFois
 import org.myhousehold.core.EtatTacheDeFond
+import org.myhousehold.core.EtatTacheLongue
+import org.myhousehold.core.etatLongue
+import org.myhousehold.core.joursTravailles
+import org.myhousehold.core.saisieDuJour
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.coroutines.flow.distinctUntilChanged
 import org.myhousehold.core.Foyer
 import org.myhousehold.core.GroupeDeTaches
 import org.myhousehold.core.Membre
@@ -39,6 +45,12 @@ data class TacheAffichee(
     val avancement: Avancement = Avancement.Rien,
     /** Les membres du foyer, pour dire qui a fait et à qui c'est le tour. */
     val membres: Map<String, Membre> = emptyMap(),
+    /** Tâche longue : où elle en est. */
+    val etatLongue: EtatTacheLongue? = null,
+    /** Tâche longue : les jours où quelqu'un y a travaillé, au fuseau du foyer. */
+    val joursTravailles: List<LocalDate> = emptyList(),
+    /** Tâche longue : ma saisie d'aujourd'hui, s'il y en a une. */
+    val monJour: Occurrence? = null,
 )
 
 /** Une tâche ouverte : elle, ses échéances, et le foyer pour nommer les gens. */
@@ -46,6 +58,8 @@ data class FicheDeTache(
     val affichee: TacheAffichee,
     val dernieresFois: List<FoisPassee>,
     val prochaines: List<Occurrence>,
+    /** Tâche longue : toutes ses saisies, la plus récente d'abord. */
+    val journal: List<Occurrence> = emptyList(),
 )
 
 /** Une échéance, et la tâche dont elle vient. */
@@ -79,18 +93,33 @@ class DepotFoyer(private val base: BaseLocale, private val file: FileDEnvoi) {
     fun taches(aujourdHui: LocalDate): Flow<List<TacheAffichee>> = combine(
         tachesSansAvancement(aujourdHui),
         base.occurrences().fluxRecentes(aujourdHui.minus(DatePeriod(days = JOURS_D_AVANCEMENT)).toString()),
-    ) { taches, occurrences ->
+        base.foyers().flux().map { it?.fuseau }.distinctUntilChanged(),
+        base.membres().moi().map { it?.id }.distinctUntilChanged(),
+    ) { taches, occurrences, fuseau, moi ->
         val parTache = occurrences.groupBy { it.tacheId }
+        val zone = fuseau?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.currentSystemDefault()
         taches.map { affichee ->
             val tache = affichee.tache
-            affichee.copy(
-                avancement = avancement(
-                    tache.sorte,
-                    parTache[tache.id].orEmpty().map { it.versDomaine() },
-                    aujourdHui,
-                    tache.debutSerie,
-                ),
-            )
+            val liste = parTache[tache.id].orEmpty().map { it.versDomaine() }
+            when (tache.sorte) {
+                SorteDeTache.LONGUE -> affichee.copy(
+                    etatLongue = etatLongue(tache.debutSerie, tache.dateLimite, tache.termineeLe, aujourdHui),
+                    joursTravailles = joursTravailles(liste, zone),
+                    monJour = saisieDuJour(liste, moi, aujourdHui, zone),
+                )
+                // Une tâche de fond qui commence plus tard : avant, elle attend ;
+                // jamais faite, son délai court depuis ce jour.
+                SorteDeTache.DE_FOND -> if (tache.debutSerie == null) affichee else affichee.copy(
+                    etatDeFond = etatDeFond(
+                        derniereFois = liste.filter { it.etat == EtatOccurrence.FAITE }.mapNotNull { it.faiteLe }.maxOrNull(),
+                        delai = tache.delaiMaximum,
+                        seuilAlerte = tache.seuilAlerte,
+                        maintenant = maintenant(),
+                        debut = tache.debutSerie.atStartOfDayIn(zone),
+                    ),
+                )
+                else -> affichee.copy(avancement = avancement(tache.sorte, liste, aujourdHui, tache.debutSerie))
+            }
         }
     }
 
@@ -107,6 +136,11 @@ class DepotFoyer(private val base: BaseLocale, private val file: FileDEnvoi) {
             prochaines = liste.filter { o -> o.jour?.let { it > aujourdHui } == true && o.etat == EtatOccurrence.A_FAIRE }
                 .sortedBy { it.jour }
                 .take(3),
+            journal = if (affichee.tache.sorte == SorteDeTache.LONGUE) {
+                liste.filter { it.etat == EtatOccurrence.FAITE && it.faiteLe != null }.sortedByDescending { it.faiteLe }
+            } else {
+                emptyList()
+            },
         )
     }
 
@@ -386,6 +420,48 @@ class DepotFoyer(private val base: BaseLocale, private val file: FileDEnvoi) {
         )
     }
 
+    // ── Tâches longues ─────────────────────────────────────────────────
+
+    /**
+     * « Fait aujourd'hui » : une saisie par personne et par jour. La refaire
+     * le même jour ne change que la note — c'est aussi ce que fait le serveur.
+     */
+    suspend fun noterUnJour(tacheId: String, note: String?) {
+        val zone = zoneDuFoyer()
+        val quand = maintenant()
+        val moi = base.membres().monCompte()?.id
+        val existante = base.occurrences().deLaTache(tacheId)
+            .map { it.versDomaine() }
+            .let { saisieDuJour(it, moi, quand.toLocalDateTime(zone).date, zone) }
+        if (existante != null) {
+            changerNote(tacheId, existante.id, note)
+            return
+        }
+        faireTacheDeFond(tacheId, quand, note)
+    }
+
+    /** La note d'une saisie : vide, plus de note. */
+    suspend fun changerNote(tacheId: String, saisieId: String, note: String?) {
+        val saisie = base.occurrences().parId(saisieId) ?: return
+        val texte = note?.trim()?.ifBlank { null }
+        base.occurrences().enregistrer(saisie.copy(note = texte, modifieeLe = maintenant().toEpochMilliseconds()))
+        file.appel("PATCH", "/tasks/$tacheId/done/$saisieId", org.json.JSONObject().put("note", texte ?: org.json.JSONObject.NULL))
+    }
+
+    /** Terminée : elle quitte « En cours » avec son journal, et se reprend. */
+    suspend fun terminer(tacheId: String) {
+        val entite = base.taches().parId(tacheId) ?: return
+        val quand = maintenant()
+        base.taches().enregistrer(entite.copy(termineeLe = quand.toEpochMilliseconds(), modifieeLe = quand.toEpochMilliseconds()))
+        file.appel("POST", "/tasks/$tacheId/finish", org.json.JSONObject().put("finishedAt", quand.toString()))
+    }
+
+    suspend fun reprendre(tacheId: String) {
+        val entite = base.taches().parId(tacheId) ?: return
+        base.taches().enregistrer(entite.copy(termineeLe = null, modifieeLe = maintenant().toEpochMilliseconds()))
+        file.appel("POST", "/tasks/$tacheId/reopen")
+    }
+
     // ── Matérialisation ────────────────────────────────────────────────
 
     /**
@@ -414,6 +490,9 @@ class DepotFoyer(private val base: BaseLocale, private val file: FileDEnvoi) {
             // Une tâche de fond n'a pas d'échéance : son état se dérive
             // de la dernière fois qu'elle a été faite.
             SorteDeTache.DE_FOND -> return
+
+            // Une tâche longue non plus : ses saisies sont les jours de travail.
+            SorteDeTache.LONGUE -> return
 
             SorteDeTache.PONCTUELLE -> {
                 if (base.occurrences().combienPourLaTache(tache.id) > 0) return

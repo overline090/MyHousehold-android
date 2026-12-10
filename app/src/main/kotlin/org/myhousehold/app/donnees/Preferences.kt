@@ -107,6 +107,18 @@ class PreferencesApp(contexte: Context) {
         _joursAVenir.value = jours
     }
 
+    private val _recurrentesAccueil = MutableStateFlow(stockage.getBoolean(CLE_RECURRENTES_ACCUEIL, true))
+    /**
+     * Les tâches récurrentes sur l'accueil. Masquées, elles restent dans
+     * Tâches et leurs rappels sonnent toujours.
+     */
+    val recurrentesAccueil: StateFlow<Boolean> = _recurrentesAccueil.asStateFlow()
+
+    fun choisirRecurrentesAccueil(oui: Boolean) {
+        stockage.edit().putBoolean(CLE_RECURRENTES_ACCUEIL, oui).apply()
+        _recurrentesAccueil.value = oui
+    }
+
     private companion object {
         const val CLE_APPARENCE = "apparence"
         const val CLE_RAPPELS_ACTIFS = "rappels_actifs"
@@ -114,6 +126,7 @@ class PreferencesApp(contexte: Context) {
         const val CLE_HEURE_SANS_HEURE = "rappels_heure_sans_heure"
         const val CLE_RAPPELS_TRAITES = "rappels_traites_jusqua"
         const val CLE_JOURS_A_VENIR = "accueil_jours_a_venir"
+        const val CLE_RECURRENTES_ACCUEIL = "accueil_recurrentes"
         const val CLE_RETIRER_EN_SCANNANT = "stock_retirer_en_scannant"
         const val CLE_CODE_EN_IMAGE = "stock.codeEnImage"
     }
