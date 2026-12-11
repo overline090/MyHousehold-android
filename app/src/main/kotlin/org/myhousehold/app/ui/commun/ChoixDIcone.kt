@@ -1,6 +1,6 @@
 package org.myhousehold.app.ui.commun
 
-import org.myhousehold.app.ui.theme.formeSegment
+import org.myhousehold.app.ui.theme.ChoixEnPuces
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -18,9 +18,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import org.myhousehold.app.ui.theme.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
@@ -109,22 +106,14 @@ fun ChoixDIcone(
     val sortes = SorteDIcone.entries.filter { avecImage || it != SorteDIcone.IMAGE }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-            sortes.forEachIndexed { index, sorte ->
-                SegmentedButton(
-                    selected = apparence.sorte == sorte,
-                    onClick = {
-                        if (sorte == SorteDIcone.IMAGE && apparence.image == null) {
-                            choisir.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                        } else {
-                            onChange(apparence.copy(sorte = sorte))
-                        }
-                    },
-                    shape = formeSegment(index, sortes.size),
-                    icon = {},
-                ) { Text(sorte.libelle, maxLines = 1) }
+        // Jusqu'à quatre choix, dans une boîte de dialogue : en puces.
+        ChoixEnPuces(sortes.map { it to it.libelle }, apparence.sorte, onChoix = { sorte ->
+            if (sorte == SorteDIcone.IMAGE && apparence.image == null) {
+                choisir.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            } else {
+                onChange(apparence.copy(sorte = sorte))
             }
-        }
+        })
 
         when (apparence.sorte) {
             SorteDIcone.ICONE -> FlowRow(

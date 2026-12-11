@@ -1,6 +1,7 @@
 package org.myhousehold.app.ui.reglages
 
-import org.myhousehold.app.ui.theme.formeSegment
+import org.myhousehold.app.ui.theme.ChoixSegmente
+import org.myhousehold.app.ui.theme.ChoixEnPuces
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,9 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -98,17 +96,8 @@ fun EcranReglages(
 
             item { TitreDeSection("Apparence") }
             item {
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    APPARENCES.forEachIndexed { index, (choix, libelle) ->
-                        SegmentedButton(
-                            selected = apparence == choix,
-                            onClick = { modele.choisirApparence(choix) },
-                            shape = formeSegment(index, APPARENCES.size),
-                        ) {
-                            Text(libelle)
-                        }
-                    }
-                }
+                // « Automatique » est long : en puces, il garde sa place.
+                ChoixEnPuces(APPARENCES, apparence, onChoix = modele::choisirApparence)
             }
 
             item { TitreDeSection("Rappels et accueil") }
@@ -153,18 +142,7 @@ fun EcranReglages(
                 )
             }
             item {
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    HORIZONS.forEachIndexed { index, (jours, libelle) ->
-                        SegmentedButton(
-                            selected = joursAVenir == jours,
-                            onClick = { preferences.choisirJoursAVenir(jours) },
-                            shape = formeSegment(index, HORIZONS.size),
-                            icon = {},
-                        ) {
-                            Text(libelle, maxLines = 1)
-                        }
-                    }
-                }
+                ChoixSegmente(HORIZONS, joursAVenir, onChoix = preferences::choisirJoursAVenir)
             }
 
             item { TitreDeSection("Agenda") }

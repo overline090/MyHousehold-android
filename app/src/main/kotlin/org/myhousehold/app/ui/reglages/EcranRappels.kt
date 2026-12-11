@@ -1,6 +1,6 @@
 package org.myhousehold.app.ui.reglages
 
-import org.myhousehold.app.ui.theme.formeSegment
+import org.myhousehold.app.ui.theme.ChoixEnPuces
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -34,9 +34,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import org.myhousehold.app.ui.theme.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -302,16 +299,8 @@ private fun FeuilleNouveauRappel(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.width(96.dp),
                 )
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.weight(1f)) {
-                    Unite.entries.forEachIndexed { index, choix ->
-                        SegmentedButton(
-                            selected = unite == choix,
-                            onClick = { unite = choix },
-                            shape = formeSegment(index, Unite.entries.size),
-                            icon = {},
-                        ) { Text(choix.libelle, maxLines = 1) }
-                    }
-                }
+                // À côté du nombre, la place manque : les unités passent à la ligne.
+                ChoixEnPuces(Unite.entries.map { it to it.libelle }, unite, onChoix = { unite = it }, modifier = Modifier.weight(1f))
             }
 
             CarteFoyer(couleurFond = MaterialTheme.colorScheme.surfaceVariant) {

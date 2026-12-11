@@ -2,6 +2,7 @@
 
 package org.myhousehold.app.ui.sante
 
+import org.myhousehold.app.ui.theme.ChoixSegmente
 import androidx.compose.material3.ExperimentalMaterial3Api
 
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -36,8 +37,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -73,7 +72,6 @@ import org.myhousehold.app.ui.commun.ChampHeure
 import org.myhousehold.app.ui.commun.TitreDeSection
 import org.myhousehold.app.ui.theme.Button
 import org.myhousehold.app.ui.theme.OutlinedButton
-import org.myhousehold.app.ui.theme.formeSegment
 import org.myhousehold.app.ui.theme.nuancier
 import org.myhousehold.core.Repere
 import org.myhousehold.core.RappelSport
@@ -139,17 +137,7 @@ internal fun Bascule(titre: String, detail: String?, oui: Boolean, onChange: (Bo
 /** Deux choix côte à côte : « Moi seulement » ou « Le foyer », par exemple. */
 @Composable
 internal fun Deux(gauche: String, droite: String, aDroite: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = true) {
-    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-        listOf(false to gauche, true to droite).forEachIndexed { i, (valeur, libelle) ->
-            SegmentedButton(
-                selected = aDroite == valeur,
-                onClick = { onChange(valeur) },
-                shape = formeSegment(i, 2),
-                enabled = enabled,
-                icon = {},
-            ) { Text(libelle) }
-        }
-    }
+    ChoixSegmente(listOf(false to gauche, true to droite), aDroite, onChoix = onChange, enabled = enabled)
 }
 
 private fun heureLocale(minutes: Int) = LocalTime(minutes / 60 % 24, minutes % 60)

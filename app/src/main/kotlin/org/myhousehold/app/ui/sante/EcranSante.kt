@@ -2,6 +2,7 @@
 
 package org.myhousehold.app.ui.sante
 
+import org.myhousehold.app.ui.theme.ChoixSegmente
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,8 +30,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -59,7 +58,6 @@ import org.myhousehold.app.ui.commun.EnTete
 import org.myhousehold.app.ui.commun.TitreDeSection
 import org.myhousehold.app.ui.theme.Button
 import org.myhousehold.app.ui.theme.OutlinedButton
-import org.myhousehold.app.ui.theme.formeSegment
 import org.myhousehold.app.ui.theme.nuancier
 import org.myhousehold.core.Boisson
 import org.myhousehold.core.Pesee
@@ -128,16 +126,7 @@ fun EcranSante(modele: ModeleSante) {
             if (personnes.isNotEmpty()) {
                 PucesDesPersonnes(personnes, personne, onChoisir = { personne = it })
             }
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                OngletSante.entries.forEachIndexed { i, o ->
-                    SegmentedButton(
-                        selected = onglet == o,
-                        onClick = { onglet = o },
-                        shape = formeSegment(i, OngletSante.entries.size),
-                        icon = {},
-                    ) { Text(o.libelle) }
-                }
-            }
+            ChoixSegmente(OngletSante.entries.map { it to it.libelle }, onglet, onChoix = { onglet = it })
 
             val autre = vue
             if (personne != null) {

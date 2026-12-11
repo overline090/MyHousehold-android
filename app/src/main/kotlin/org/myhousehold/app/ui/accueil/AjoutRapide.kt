@@ -1,6 +1,6 @@
 package org.myhousehold.app.ui.accueil
 
-import org.myhousehold.app.ui.theme.formeSegment
+import org.myhousehold.app.ui.theme.ChoixSegmente
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -19,9 +19,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import org.myhousehold.app.ui.theme.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -113,17 +110,7 @@ fun FeuilleAjoutRapide(
         ) {
             Text("Ajouter", style = MaterialTheme.typography.titleLarge)
 
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                TypeAjout.entries.forEachIndexed { index, choix ->
-                    SegmentedButton(
-                        selected = type == choix,
-                        onClick = { type = choix },
-                        shape = formeSegment(index, TypeAjout.entries.size),
-                    ) {
-                        Text(choix.libelle)
-                    }
-                }
-            }
+            ChoixSegmente(TypeAjout.entries.map { it to it.libelle }, type, onChoix = { type = it })
 
             OutlinedTextField(
                 value = titre,

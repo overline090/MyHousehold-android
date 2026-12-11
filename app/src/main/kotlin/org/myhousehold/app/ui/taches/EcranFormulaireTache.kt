@@ -1,6 +1,6 @@
 package org.myhousehold.app.ui.taches
 
-import org.myhousehold.app.ui.theme.formeSegment
+import org.myhousehold.app.ui.theme.ChoixEnPuces
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,9 +23,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -117,17 +114,8 @@ fun EcranFormulaireTache(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             TitreDeSection("Type")
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                SORTES.forEachIndexed { index, (sorte, libelle) ->
-                    SegmentedButton(
-                        selected = etat.sorte == sorte,
-                        onClick = { modele.modifier { it.copy(sorte = sorte) } },
-                        shape = formeSegment(index, SORTES.size),
-                    ) {
-                        Text(libelle)
-                    }
-                }
-            }
+            // Quatre types : en puces, qui passent à la ligne sur un écran étroit.
+            ChoixEnPuces(SORTES, etat.sorte, onChoix = { sorte -> modele.modifier { it.copy(sorte = sorte) } })
 
             OutlinedTextField(
                 value = etat.titre,

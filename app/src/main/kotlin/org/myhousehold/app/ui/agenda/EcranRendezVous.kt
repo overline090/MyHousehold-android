@@ -1,6 +1,6 @@
 package org.myhousehold.app.ui.agenda
 
-import org.myhousehold.app.ui.theme.formeSegment
+import org.myhousehold.app.ui.theme.ChoixSegmente
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -20,9 +20,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -159,17 +156,7 @@ fun EcranRendezVous(modele: ModeleRendezVous, onFerme: () -> Unit, modifier: Mod
             }
 
             TitreDeSection("Visible par")
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                VISIBILITES.forEachIndexed { index, (visibilite, libelle) ->
-                    SegmentedButton(
-                        selected = etat.visibilite == visibilite,
-                        onClick = { modele.modifier { it.copy(visibilite = visibilite) } },
-                        shape = formeSegment(index, VISIBILITES.size),
-                    ) {
-                        Text(libelle)
-                    }
-                }
-            }
+            ChoixSegmente(VISIBILITES, etat.visibilite, onChoix = { v -> modele.modifier { it.copy(visibilite = v) } })
 
             Button(
                 onClick = modele::enregistrer,
