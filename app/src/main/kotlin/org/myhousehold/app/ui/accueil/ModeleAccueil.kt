@@ -50,6 +50,8 @@ data class EtatAccueil(
     val enCours: List<TacheAffichee> = emptyList(),
     /** Mes tâches récurrentes du jour, quand le réglage les ôte de l'accueil. */
     val recurrentesMasquees: Int = 0,
+    /** Réglage : chaque section rangée par groupe. */
+    val parGroupe: Boolean = false,
 ) {
     val toutEstFait: Boolean
         get() = enRetard.isEmpty() && tachesDeFondEnRetard.isEmpty() && enCours.isEmpty() &&
@@ -72,8 +74,8 @@ class ModeleAccueil(private val depot: DepotFoyer, preferences: PreferencesApp) 
             aujourdHui.atStartOfDayIn(TimeZone.currentSystemDefault()),
             finDeSemaine.atStartOfDayIn(TimeZone.currentSystemDefault()),
         ),
-        combine(preferences.joursAVenir, preferences.recurrentesAccueil, ::Pair),
-    ) { toutes, taches, moi, rendezVous, (joursAVenir, avecRecurrentes) ->
+        combine(preferences.joursAVenir, preferences.recurrentesAccueil, preferences.tachesParGroupe, ::Triple),
+    ) { toutes, taches, moi, rendezVous, (joursAVenir, avecRecurrentes, parGroupe) ->
         // Masquées, les récurrentes quittent l'accueil, en retard compris.
         // Elles restent dans Tâches, et leurs rappels sonnent toujours.
         val recurrente = { o: OccurrenceAffichee -> o.tache.sorte == SorteDeTache.RECURRENTE }
@@ -119,6 +121,7 @@ class ModeleAccueil(private val depot: DepotFoyer, preferences: PreferencesApp) 
             joursAVenir = joursAVenir,
             aSurveiller = deFond.filter { it.etatDeFond?.etat == EtatDeFond.BIENTOT },
             enCours = enCours,
+            parGroupe = parGroupe,
             recurrentesMasquees = if (avecRecurrentes) {
                 0
             } else {

@@ -119,7 +119,17 @@ class PreferencesApp(contexte: Context) {
         _recurrentesAccueil.value = oui
     }
 
+    private val _tachesParGroupe = MutableStateFlow(stockage.getBoolean(CLE_TACHES_PAR_GROUPE, false))
+    /** L'accueil et l'agenda rangent leurs tâches par groupe, dans l'ordre du foyer. */
+    val tachesParGroupe: StateFlow<Boolean> = _tachesParGroupe.asStateFlow()
+
+    fun choisirTachesParGroupe(oui: Boolean) {
+        stockage.edit().putBoolean(CLE_TACHES_PAR_GROUPE, oui).apply()
+        _tachesParGroupe.value = oui
+    }
+
     private companion object {
+        const val CLE_TACHES_PAR_GROUPE = "taches_par_groupe"
         const val CLE_APPARENCE = "apparence"
         const val CLE_RAPPELS_ACTIFS = "rappels_actifs"
         const val CLE_RAPPELS = "rappels"

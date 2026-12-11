@@ -77,6 +77,8 @@ data class EtatFormulaire(
 
     val delai: Duration? = 14.days,
     val dateLimite: LocalDate? = null,
+    /** Ponctuelle et longue : l'heure limite, avec une date limite seulement. */
+    val heureLimite: LocalTime? = null,
     /** De fond et longue : le jour où elle commence ; null, tout de suite. */
     val commence: LocalDate? = null,
     /** Longue : gardée telle quelle quand on la modifie. */
@@ -184,7 +186,11 @@ class ModeleFormulaireTache(
             // est déjà la seule personne possible.
             modeAssignation = ModeAssignation.QUICONQUE,
             repetition = if (etat.sorte == SorteDeTache.RECURRENTE) etat.repetition else null,
-            heure = if (etat.sorte == SorteDeTache.RECURRENTE) etat.heure else null,
+            heure = when (etat.sorte) {
+                SorteDeTache.RECURRENTE -> etat.heure
+                SorteDeTache.PONCTUELLE, SorteDeTache.LONGUE -> etat.dateLimite?.let { etat.heureLimite }
+                SorteDeTache.DE_FOND -> null
+            },
             debutSerie = when (etat.sorte) {
                 SorteDeTache.RECURRENTE -> etat.premierJour
                 SorteDeTache.DE_FOND, SorteDeTache.LONGUE -> etat.commence
@@ -221,7 +227,8 @@ private fun Tache.versFormulaire(groupes: List<GroupeDeTaches>): EtatFormulaire 
         groupeId = groupeId,
         priorite = priorite,
         groupes = groupes,
-        heure = heure,
+        heure = if (sorte == SorteDeTache.RECURRENTE) heure else null,
+        heureLimite = if (sorte == SorteDeTache.PONCTUELLE || sorte == SorteDeTache.LONGUE) heure else null,
         premierJour = debutSerie ?: Clock.System.todayIn(TimeZone.currentSystemDefault()),
         delai = delaiMaximum,
         dateLimite = dateLimite,

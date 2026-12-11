@@ -29,6 +29,8 @@ data class EtatAgenda(
     val jourChoisi: LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault()),
     val occurrences: List<OccurrenceAffichee> = emptyList(),
     val rendezVous: List<RendezVous> = emptyList(),
+    /** Réglage : les tâches du jour rangées par groupe, après les rendez-vous. */
+    val parGroupe: Boolean = false,
 ) {
     /** Ce qui se passe le jour choisi, tous types confondus, dans l'ordre. */
     val duJour: List<EntreeAgenda>
@@ -63,7 +65,7 @@ sealed interface EntreeAgenda {
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class ModeleAgenda(private val depot: DepotFoyer) : ViewModel() {
+class ModeleAgenda(private val depot: DepotFoyer, preferences: org.myhousehold.app.donnees.PreferencesApp) : ViewModel() {
 
     private val zone = TimeZone.currentSystemDefault()
     private val mois = MutableStateFlow(Clock.System.todayIn(zone).premierDuMois())
@@ -77,12 +79,14 @@ class ModeleAgenda(private val depot: DepotFoyer) : ViewModel() {
             depot.occurrencesDe(debut, fin),
             depot.rendezVous(debut.atStartOfDayIn(zone), fin.atStartOfDayIn(zone)),
             jourChoisi,
-        ) { occurrences, rendezVous, jour ->
+            preferences.tachesParGroupe,
+        ) { occurrences, rendezVous, jour, parGroupe ->
             EtatAgenda(
                 mois = debut,
                 jourChoisi = jour,
                 occurrences = occurrences,
                 rendezVous = rendezVous,
+                parGroupe = parGroupe,
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EtatAgenda())
@@ -100,8 +104,8 @@ class ModeleAgenda(private val depot: DepotFoyer) : ViewModel() {
     }
 
     companion object {
-        fun fabrique(depot: DepotFoyer): ViewModelProvider.Factory = viewModelFactory {
-            initializer { ModeleAgenda(depot) }
+        fun fabrique(depot: DepotFoyer, preferences: org.myhousehold.app.donnees.PreferencesApp): ViewModelProvider.Factory = viewModelFactory {
+            initializer { ModeleAgenda(depot, preferences) }
         }
     }
 }

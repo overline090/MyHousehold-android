@@ -47,6 +47,13 @@ private val MOIS = listOf(
 /** « 19 h 00 », comme on l'écrit en français. */
 fun LocalTime.enClair(): String = "%d h %02d".format(hour, minute)
 
+/** « 18 h », « 18 h 30 » : une heure limite, sans zéros inutiles. */
+fun LocalTime.enClairRond(): String = if (minute == 0) "$hour h" else "%d h %02d".format(hour, minute)
+
+/** « avant le 13 décembre à 18 h », ou « sans date limite ». */
+fun limiteEnClair(dateLimite: LocalDate?, heure: LocalTime?, jourMois: (LocalDate) -> String): String =
+    dateLimite?.let { "avant le ${jourMois(it)}${heure?.let { h -> " à ${h.enClairRond()}" }.orEmpty()}" } ?: "sans date limite"
+
 /** « lundi 27 », ou « aujourd'hui » quand c'est aujourd'hui. */
 fun LocalDate.enClairCourt(aujourdHui: LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault())): String =
     when (aujourdHui.daysUntil(this)) {
@@ -177,13 +184,13 @@ fun TacheAffichee.enClair(): String = when (tache.sorte) {
 
     SorteDeTache.LONGUE -> listOfNotNull(
         "Longue",
-        tache.dateLimite?.let { "avant le ${it.enClairJourMois()}" } ?: "sans date limite",
+        limiteEnClair(tache.dateLimite, tache.heure) { it.enClairJourMois() },
         etatLongue?.joursRestants?.takeIf { it >= 0 && tache.termineeLe == null }?.let { "reste ${resteEnClair(it)}" },
     ).joinToString(" · ")
 
     SorteDeTache.PONCTUELLE -> when (val limite = tache.dateLimite) {
         null -> "Une seule fois — sans date limite"
-        else -> "Une seule fois — avant le ${limite.enClairLong()}"
+        else -> "Une seule fois — ${limiteEnClair(limite, tache.heure) { it.enClairLong() }}"
     }
 
     SorteDeTache.RECURRENTE -> {

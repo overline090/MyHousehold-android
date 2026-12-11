@@ -42,6 +42,7 @@ import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
 import org.myhousehold.app.ui.commun.BoutonCarre
 import org.myhousehold.app.ui.commun.CarteFoyer
+import org.myhousehold.app.ui.commun.rangeesParGroupe
 import org.myhousehold.app.ui.commun.EnTete
 import org.myhousehold.app.ui.commun.couleurDe
 import org.myhousehold.app.ui.commun.enClair
@@ -132,12 +133,23 @@ fun EcranAgenda(
                     }
                 }
 
-                items(etat.duJour, key = { entree ->
-                    when (entree) {
-                        is EntreeAgenda.Tache -> "t-" + entree.occurrence.occurrence.id
-                        is EntreeAgenda.Rendez -> "r-" + entree.rendezVous.id
-                    }
-                }) { entree ->
+                // Rangées par groupe : les rendez-vous d'abord, puis les
+                // tâches groupe par groupe, comme sur le web.
+                val entrees: List<EntreeAgenda> = etat.duJour
+                rangeesParGroupe(
+                    entrees,
+                    etat.parGroupe && entrees.any { it is EntreeAgenda.Tache },
+                    "agenda",
+                    { entree ->
+                        when (entree) {
+                            is EntreeAgenda.Tache -> "t-" + entree.occurrence.occurrence.id
+                            is EntreeAgenda.Rendez -> "r-" + entree.rendezVous.id
+                        }
+                    },
+                    // Les rendez-vous n'ont pas de groupe : ils restent en tête, sans en-tête.
+                    { entree -> (entree as? EntreeAgenda.Tache)?.occurrence?.groupe },
+                    avant = { entree -> entree is EntreeAgenda.Rendez },
+                ) { entree ->
                     when (entree) {
                         is EntreeAgenda.Tache -> CarteFoyer {
                             Row(verticalAlignment = Alignment.CenterVertically) {

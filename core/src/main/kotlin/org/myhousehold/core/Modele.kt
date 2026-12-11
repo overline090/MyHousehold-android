@@ -138,13 +138,16 @@ data class Tache(
                     modeAssignation != ModeAssignation.TOUR_DE_ROLE &&
                     assignationCoherente(modeAssignation, participants)
 
+            // Une heure limite n'a de sens qu'avec une date limite.
             SorteDeTache.PONCTUELLE ->
                 repetition == null && rruleBrute == null && delaiMaximum == null &&
+                    (heure == null || dateLimite != null) &&
                     modeAssignation != ModeAssignation.TOUR_DE_ROLE &&
                     assignationCoherente(modeAssignation, participants)
 
             SorteDeTache.LONGUE ->
-                repetition == null && rruleBrute == null && delaiMaximum == null && heure == null &&
+                repetition == null && rruleBrute == null && delaiMaximum == null &&
+                    (heure == null || dateLimite != null) &&
                     (debutSerie == null || dateLimite == null || debutSerie <= dateLimite) &&
                     modeAssignation != ModeAssignation.TOUR_DE_ROLE &&
                     assignationCoherente(modeAssignation, participants)
@@ -194,3 +197,18 @@ data class Foyer(
     /** Les plugins activés pour le foyer (« stock »…). */
     val plugins: Set<String> = emptySet(),
 )
+
+/** Une section « par groupe » : le groupe (null : sans groupe) et ses éléments. */
+data class SectionDeGroupe<T>(val groupe: GroupeDeTaches?, val elements: List<T>)
+
+/**
+ * Ranger des tâches par groupe, sur l'accueil ou l'agenda : dans l'ordre
+ * des groupes du foyer, les tâches sans groupe à la fin. L'ordre des
+ * éléments dans chaque groupe ne change pas.
+ */
+fun <T> rangerParGroupe(elements: List<T>, groupeDe: (T) -> GroupeDeTaches?): List<SectionDeGroupe<T>> =
+    elements.groupBy { groupeDe(it)?.id }
+        .map { (_, liste) -> SectionDeGroupe(groupeDe(liste.first()), liste) }
+        .sortedWith(
+            compareBy<SectionDeGroupe<T>>({ it.groupe == null }, { it.groupe?.position ?: 0 }, { it.groupe?.nom ?: "" }),
+        )

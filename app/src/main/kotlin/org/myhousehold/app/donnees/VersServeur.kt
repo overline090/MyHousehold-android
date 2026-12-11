@@ -53,9 +53,15 @@ fun TacheEntite.versServeur(): JSONObject {
                     put("warnRatio", seuilAlerte)
                     put("startsOn", debutSerie.ouNul())
                 }
-                SorteDeTache.PONCTUELLE -> put("dueDate", dateLimite.ouNul())
+                // L'heure limite part seulement si on la connaît : un
+                // « dueTime: null » effacerait celle saisie sur le web.
+                SorteDeTache.PONCTUELLE -> {
+                    put("dueDate", dateLimite.ouNul())
+                    heure?.takeIf { dateLimite != null }?.let { put("dueTime", it.take(5)) }
+                }
                 SorteDeTache.LONGUE -> {
                     put("dueDate", dateLimite.ouNul())
+                    heure?.takeIf { dateLimite != null }?.let { put("dueTime", it.take(5)) }
                     put("startsOn", debutSerie.ouNul())
                 }
             }

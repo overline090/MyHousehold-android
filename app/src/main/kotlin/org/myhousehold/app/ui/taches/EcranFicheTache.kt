@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.Delete
 import org.myhousehold.app.ui.theme.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -103,6 +104,13 @@ class ModeleFicheTache(private val depot: DepotFoyer, tacheId: String) : ViewMod
 
     fun terminer() = viewModelScope.launch { fiche.value?.affichee?.tache?.let { depot.terminer(it.id) } }
 
+    /** Son historique reste au serveur ; ses prochaines fois disparaissent. */
+    fun supprimer(apres: () -> Unit) = viewModelScope.launch {
+        val t = fiche.value?.affichee?.tache ?: return@launch
+        depot.supprimerTache(t.id)
+        apres()
+    }
+
     fun reprendre() = viewModelScope.launch { fiche.value?.affichee?.tache?.let { depot.reprendre(it.id) } }
 
     fun annuler() = viewModelScope.launch {
@@ -132,6 +140,21 @@ fun EcranFicheTache(
     val moi by modele.moi.collectAsStateWithLifecycle()
     val aujourdHui = Clock.System.todayIn(TimeZone.currentSystemDefault())
     var aRevoquer by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    var aSupprimer by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+
+    if (aSupprimer) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { aSupprimer = false },
+            title = { Text("Supprimer cette tâche ?") },
+            text = { Text("Ses prochaines fois disparaissent pour tout le foyer. Ce qui a déjà été fait reste dans l'historique.") },
+            confirmButton = {
+                TextButton(onClick = { aSupprimer = false; modele.supprimer(onFerme) }) {
+                    Text("Supprimer pour de bon", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { aSupprimer = false }) { Text("Garder") } },
+        )
+    }
 
     Column(modifier = modifier.fillMaxSize()) {
         TopAppBar(
@@ -142,7 +165,16 @@ fun EcranFicheTache(
                 }
             },
             actions = {
-                fiche?.let { f -> TextButton(onClick = { onModifier(f.affichee.tache.id) }) { Text("Modifier") } }
+                fiche?.let { f ->
+                    TextButton(onClick = { onModifier(f.affichee.tache.id) }) { Text("Modifier") }
+                    IconButton(onClick = { aSupprimer = true }) {
+                        Icon(
+                            Icons.Outlined.Delete,
+                            contentDescription = "Supprimer la tâche",
+                            tint = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
             },
         )
 

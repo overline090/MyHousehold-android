@@ -503,7 +503,7 @@ class DepotFoyer(private val base: BaseLocale, private val file: FileDEnvoi) {
                             tacheId = tache.id,
                             jour = tache.dateLimite?.toString(),
                             echeance = tache.dateLimite?.let {
-                                org.myhousehold.core.echeanceDe(it, null, zone).toEpochMilliseconds()
+                                org.myhousehold.core.echeanceDe(it, tache.heure, zone).toEpochMilliseconds()
                             },
                             assigneId = tache.participants.firstOrNull(),
                             modifieeLe = maintenant.toEpochMilliseconds(),

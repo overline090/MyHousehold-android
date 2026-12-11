@@ -110,11 +110,15 @@ class LiaisonServeur(
                 }
                 SorteDeTache.PONCTUELLE.name -> recurrentesEtPonctuelles.put(
                     tache.communs().put("kind", "ONE_OFF")
-                        .apply { tache.dateLimite?.let { put("dueDate", it) } },
+                        .apply {
+                            tache.dateLimite?.let { put("dueDate", it) }
+                            if (tache.dateLimite != null) tache.heure?.let { put("dueTime", it.take(5)) }
+                        },
                 )
                 SorteDeTache.LONGUE.name -> recurrentesEtPonctuelles.put(
                     tache.communs().put("kind", "LONG").apply {
                         tache.dateLimite?.let { put("dueDate", it) }
+                        if (tache.dateLimite != null) tache.heure?.let { put("dueTime", it.take(5)) }
                         tache.debutSerie?.let { put("startsOn", it) }
                         tache.termineeLe?.let { put("finishedAt", Instant.fromEpochMilliseconds(it).toString()) }
                         val jours = base.occurrences().saisiesFaites(tache.id)

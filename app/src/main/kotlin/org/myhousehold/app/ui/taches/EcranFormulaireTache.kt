@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -39,6 +41,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.Clock
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.todayIn
 import org.myhousehold.app.ui.commun.CarteFoyer
 import org.myhousehold.app.ui.commun.ChampDate
@@ -128,28 +131,15 @@ fun EcranFormulaireTache(
 
             run {
                 TitreDeSection("Groupe")
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    FilterChip(
-                        selected = etat.groupeId == null,
-                        onClick = { modele.modifier { it.copy(groupeId = null) } },
-                        label = { Text("Aucun") },
-                    )
-                    etat.groupes.forEach { groupe ->
-                        FilterChip(
-                            selected = etat.groupeId == groupe.id,
-                            onClick = { modele.modifier { it.copy(groupeId = groupe.id) } },
-                            label = { Text(groupe.nom) },
-                        )
-                    }
-                    FilterChip(
-                        selected = false,
-                        onClick = { nouveauGroupe = true },
-                        label = { Text("Nouveau groupe") },
-                        leadingIcon = { Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                    )
+                ChoixDeGroupe(
+                    groupes = etat.groupes,
+                    choisi = etat.groupeId,
+                    onChoix = { id -> modele.modifier { it.copy(groupeId = id) } },
+                )
+                TextButton(onClick = { nouveauGroupe = true }) {
+                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Nouveau groupe")
                 }
             }
             if (nouveauGroupe) {
@@ -397,6 +387,7 @@ private fun ChampsLongue(etat: EtatFormulaire, modele: ModeleFormulaireTache) {
         onChange = { date -> modele.modifier { it.copy(dateLimite = date) } },
         facultative = true,
     )
+    ChampHeureLimite(etat, modele)
     if (etat.limiteAvantDebut) {
         Text("La date limite précède la date de début.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
     }
@@ -412,6 +403,31 @@ private fun ChampsLongue(etat: EtatFormulaire, modele: ModeleFormulaireTache) {
     }
 }
 
+/** L'heure limite ne s'offre qu'avec une date limite ; sans elle, c'est « dans la journée ». */
+@Composable
+private fun ChampHeureLimite(etat: EtatFormulaire, modele: ModeleFormulaireTache) {
+    if (etat.dateLimite == null) return
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(
+            selected = etat.heureLimite == null,
+            onClick = { modele.modifier { it.copy(heureLimite = null) } },
+            label = { Text("Dans la journée") },
+        )
+        FilterChip(
+            selected = etat.heureLimite != null,
+            onClick = { modele.modifier { it.copy(heureLimite = it.heureLimite ?: LocalTime(18, 0)) } },
+            label = { Text("Avant une heure…") },
+        )
+    }
+    etat.heureLimite?.let { h ->
+        org.myhousehold.app.ui.commun.ChampHeure(
+            libelle = "Heure limite",
+            valeur = h,
+            onChange = { t -> modele.modifier { it.copy(heureLimite = t) } },
+        )
+    }
+}
+
 @Composable
 private fun ChampsPonctuelle(etat: EtatFormulaire, modele: ModeleFormulaireTache) {
     ChampDate(
@@ -420,6 +436,7 @@ private fun ChampsPonctuelle(etat: EtatFormulaire, modele: ModeleFormulaireTache
         onChange = { date -> modele.modifier { it.copy(dateLimite = date) } },
         facultative = true,
     )
+    ChampHeureLimite(etat, modele)
     Text(
         "« Sans date limite » est un choix normal : la tâche attend dans la liste.",
         style = MaterialTheme.typography.bodyMedium,

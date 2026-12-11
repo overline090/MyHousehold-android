@@ -61,6 +61,7 @@ fun EcranReglages(
     val rappels by preferences.rappels.collectAsStateWithLifecycle()
     val joursAVenir by preferences.joursAVenir.collectAsStateWithLifecycle()
     val recurrentesAccueil by preferences.recurrentesAccueil.collectAsStateWithLifecycle()
+    val tachesParGroupe by preferences.tachesParGroupe.collectAsStateWithLifecycle()
     val agendaTelephone by LocalContext.current.conteneur.agendaTelephone.etat.collectAsStateWithLifecycle()
 
     Column(modifier = modifier.fillMaxSize()) {
@@ -130,6 +131,22 @@ fun EcranReglages(
                         }
                         Spacer(Modifier.width(12.dp))
                         Switch(checked = recurrentesAccueil, onCheckedChange = preferences::choisirRecurrentesAccueil)
+                    }
+                }
+            }
+            item {
+                CarteFoyer(modifier = Modifier.clickable { preferences.choisirTachesParGroupe(!tachesParGroupe) }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Ranger les tâches par groupe", style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                "Sur l’accueil et dans l’agenda, sous le nom de chaque groupe, dans l’ordre du foyer.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Switch(checked = tachesParGroupe, onCheckedChange = preferences::choisirTachesParGroupe)
                     }
                 }
             }

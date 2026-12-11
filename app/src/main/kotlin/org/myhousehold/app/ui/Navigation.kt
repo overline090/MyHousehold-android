@@ -347,7 +347,7 @@ private fun FoyerInstalle() {
                     }
 
                     composable(Destination.AGENDA.route) {
-                        val modele: ModeleAgenda = viewModel(factory = ModeleAgenda.fabrique(depot))
+                        val modele: ModeleAgenda = viewModel(factory = ModeleAgenda.fabrique(depot, conteneur.preferences))
                         EcranAgenda(
                             modele = modele,
                             onNouveauRendezVous = { jour -> navigation.navigate("$ROUTE_RENDEZ_VOUS?jour=$jour") },

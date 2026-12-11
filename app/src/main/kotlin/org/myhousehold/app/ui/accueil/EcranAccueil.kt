@@ -47,6 +47,7 @@ import org.myhousehold.app.ui.sante.TuilesSante
 import org.myhousehold.app.ui.commun.EtiquettePriorite
 import org.myhousehold.app.ui.commun.PastilleDe
 import org.myhousehold.app.ui.commun.TitreDeSection
+import org.myhousehold.app.ui.commun.rangeesParGroupe
 import org.myhousehold.app.ui.commun.enClair
 import org.myhousehold.app.ui.commun.heureEnClair
 import org.myhousehold.app.ui.commun.jourEnClair
@@ -116,7 +117,7 @@ fun EcranAccueil(
                 // d'ici, sans ouvrir la fiche.
                 if (etat.enCours.isNotEmpty()) {
                     item { TitreDeSection("En cours", Modifier.padding(top = 6.dp, bottom = 6.dp), compte = etat.enCours.size) }
-                    items(etat.enCours, key = { "longue-" + it.tache.id }) { ligne ->
+                    rangeesParGroupe(etat.enCours, etat.parGroupe, "en-cours", { "longue-" + it.tache.id }, { it.groupe }) { ligne ->
                         CarteEnCours(
                             ligne = ligne,
                             onAvancer = { modele.avancer(ligne) },
@@ -127,22 +128,31 @@ fun EcranAccueil(
                 if (etat.enRetard.isNotEmpty() || etat.tachesDeFondEnRetard.isNotEmpty()) {
                     item { TitreDeSection("En retard", Modifier.padding(top = 6.dp, bottom = 6.dp), compte = etat.enRetard.size + etat.tachesDeFondEnRetard.size) }
 
-                    items(etat.enRetard, key = { it.occurrence.id }) { ligne ->
-                        LigneOccurrence(
-                            ligne = ligne,
-                            enRetard = true,
-                            onCocher = { modele.cocher(ligne.occurrence.id) },
-                            onDecocher = { modele.decocher(ligne.occurrence.id) },
-                            onOuvrir = { onOuvrirTache(ligne.tache.id) },
-                        )
-                    }
-
-                    items(etat.tachesDeFondEnRetard, key = { "fond-" + it.tache.id }) { ligne ->
-                        LigneTacheDeFond(
-                            ligne = ligne,
-                            onFaite = { modele.faireTacheDeFond(ligne.tache.id) },
-                            onOuvrir = { onOuvrirTache(ligne.tache.id) },
-                        )
+                    // Échéances et tâches de fond, ensemble : rangées par
+                    // groupe, elles se mêlent sous le même en-tête.
+                    val retards: List<Any> = etat.enRetard + etat.tachesDeFondEnRetard
+                    rangeesParGroupe(
+                        retards,
+                        etat.parGroupe,
+                        "retard",
+                        { if (it is OccurrenceAffichee) it.occurrence.id else "fond-" + (it as TacheAffichee).tache.id },
+                        { if (it is OccurrenceAffichee) it.groupe else (it as TacheAffichee).groupe },
+                    ) { element ->
+                        when (val ligne = element) {
+                            is OccurrenceAffichee -> LigneOccurrence(
+                                ligne = ligne,
+                                enRetard = true,
+                                onCocher = { modele.cocher(ligne.occurrence.id) },
+                                onDecocher = { modele.decocher(ligne.occurrence.id) },
+                                onOuvrir = { onOuvrirTache(ligne.tache.id) },
+                            )
+                            is TacheAffichee -> LigneTacheDeFond(
+                                ligne = ligne,
+                                onFaite = { modele.faireTacheDeFond(ligne.tache.id) },
+                                onOuvrir = { onOuvrirTache(ligne.tache.id) },
+                            )
+                            else -> Unit
+                        }
                     }
                 }
 
@@ -157,7 +167,7 @@ fun EcranAccueil(
                         )
                     }
                 }
-                items(etat.mesTachesDuJour, key = { it.occurrence.id }) { ligne ->
+                rangeesParGroupe(etat.mesTachesDuJour, etat.parGroupe, "jour", { it.occurrence.id }, { it.groupe }) { ligne ->
                     LigneOccurrence(
                         ligne = ligne,
                         enRetard = false,
@@ -197,7 +207,7 @@ fun EcranAccueil(
                             )
                         }
                     }
-                    items(etat.aVenir, key = { "venir-" + it.occurrence.id }) { ligne ->
+                    rangeesParGroupe(etat.aVenir, etat.parGroupe, "venir", { "venir-" + it.occurrence.id }, { it.groupe }) { ligne ->
                         LigneOccurrence(
                             ligne = ligne,
                             enRetard = false,
@@ -221,7 +231,7 @@ fun EcranAccueil(
 
                 if (etat.aSurveiller.isNotEmpty()) {
                     item { TitreDeSection("À surveiller", Modifier.padding(top = 16.dp, bottom = 6.dp), compte = etat.aSurveiller.size) }
-                    items(etat.aSurveiller, key = { "surveiller-" + it.tache.id }) { ligne ->
+                    rangeesParGroupe(etat.aSurveiller, etat.parGroupe, "surveiller", { "surveiller-" + it.tache.id }, { it.groupe }) { ligne ->
                         LigneTacheDeFond(
                             ligne = ligne,
                             onFaite = { modele.faireTacheDeFond(ligne.tache.id) },
@@ -232,7 +242,7 @@ fun EcranAccueil(
 
                 if (etat.pourLesAutres.isNotEmpty()) {
                     item { TitreDeSection("À faire par les autres", Modifier.padding(top = 16.dp, bottom = 6.dp), compte = etat.pourLesAutres.size) }
-                    items(etat.pourLesAutres, key = { "autres-" + it.occurrence.id }) { ligne ->
+                    rangeesParGroupe(etat.pourLesAutres, etat.parGroupe, "autres", { "autres-" + it.occurrence.id }, { it.groupe }) { ligne ->
                         LigneOccurrence(
                             ligne = ligne,
                             enRetard = false,
@@ -356,7 +366,7 @@ private fun CarteEnCours(ligne: TacheAffichee, onAvancer: () -> Unit, onOuvrir: 
         if (presse) {
             etat?.first?.replaceFirstChar { it.lowercase() }
         } else {
-            ligne.tache.dateLimite?.let { "avant le ${it.enClairJourMois()}" } ?: "sans date limite"
+            org.myhousehold.app.ui.commun.limiteEnClair(ligne.tache.dateLimite, ligne.tache.heure) { it.enClairJourMois() }
         },
     ).joinToString(" · ").replaceFirstChar { it.uppercase() }
 
