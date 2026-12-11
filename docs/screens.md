@@ -112,6 +112,10 @@ Interactions :
 - **Appui long** → réassigner, reporter, annoter (droit `MANAGE_TASKS`).
 - **Tirer pour rafraîchir** → force une synchro.
 
+Avec le réglage **Ranger les tâches par groupe**, chaque section range ses tâches
+sous l'en-tête de leur groupe (pastille, nom, nombre), dans l'ordre des groupes du
+foyer, les tâches sans groupe à la fin.
+
 Les sections vides disparaissent. Un écran d'accueil qui affiche cinq titres vides
 donne l'impression d'une app cassée.
 
@@ -148,7 +152,9 @@ Toucher une tâche ouvre sa fiche : son état en grand avec **C'est fait**, **Pa
 cette fois** (récurrentes) ou **Annuler : pas encore faite**, ses **détails**, **les
 dernières fois** (faite, passée ou manquée — une échéance restée à faire quand la
 suivante est arrivée —, quand, par qui, en retard ou non) et les prochaines fois.
-« Modifier » ouvre le formulaire.
+« Modifier » ouvre le formulaire. La corbeille **supprime** la tâche, après
+confirmation : ses prochaines fois disparaissent pour tout le foyer, ce qui a déjà
+été fait reste dans l'historique.
 
 ### Les détails
 
@@ -205,14 +211,15 @@ formulaire :
 | Champ | Interface | Type |
 |---|---|---|
 | Titre | Texte, obligatoire | tous |
-| Groupe | Choix, facultatif | tous |
+| Groupe | Liste verticale (pastille ou icône, nom, couleur, coche sur le choisi), « Sans groupe » en tête ; elle défile au-delà de quatre lignes et s'ouvre sur le groupe choisi. « Nouveau groupe » dessous | tous |
 | Priorité | Sélecteur à sept crans, « Normale » au centre | tous |
 | Qui | *Une personne*, *à tour de rôle* (liste ordonnée, réordonnable), *n'importe qui* | tous |
 | Répétition | Cinq formes, ci-dessous | récurrente |
 | Heure | Sélecteur, ou « toute la journée » | récurrente |
 | Délai de grâce | Curseur, 0 à 72 h, 24 par défaut, replié | récurrente |
 | À refaire dans | Durée : 3 j, 7 j, 14 j, 1 mois, 3 mois, ou libre | de fond |
-| Date limite | Date, facultative — « sans date limite » est un choix normal | ponctuelle |
+| Date limite | Date, facultative — « sans date limite » est un choix normal | ponctuelle, longue |
+| Heure limite | « Dans la journée » ou « Avant une heure… », seulement avec une date limite ; affichée « avant le 13 décembre à 18 h » | ponctuelle, longue |
 
 Les **cinq formes de répétition**, et pas davantage : ce sont celles qu'un foyer
 formule spontanément.
@@ -298,9 +305,16 @@ Chaque entrée porte un code visuel distinguant son type : rendez-vous, tâche,
 échéance d'une tâche de fond. Les événements importés d'un agenda personnel portent
 la couleur de leur propriétaire et une icône d'origine.
 
-Un événement importé n'est pas modifiable : le dire par un bandeau
-(« Depuis l'agenda Google de Marie — lecture seule »), pas par un champ grisé sans
-explication.
+Un événement importé n'est pas modifiable. Il s'ouvre sur une **fiche en lecture
+seule** : quand, durée, répétition en clair (« Chaque semaine (lundi, jeudi) »),
+lieu, participants et leur réponse, description en texte — jamais de HTML injecté,
+les liens http(s) sont cliquables — et l'agenda d'origine (fournisseur, nom, à qui
+il est ; l'adresse du compte seulement pour son propriétaire ; dernière
+synchronisation), avec « Lecture seule : pour le changer, modifiez-le dans cet
+agenda. » Hors ligne, la fiche montre ce que le téléphone sait déjà.
+
+Avec le réglage **Ranger les tâches par groupe**, les tâches du jour choisi viennent
+après les rendez-vous, sous l'en-tête de leur groupe.
 
 Création d'un rendez-vous (droit `MANAGE_APPOINTMENTS`) : titre, date/heure, lieu,
 participants, visibilité (foyer / privé), rappel.
@@ -402,7 +416,9 @@ foyer qui désigne un mauvais élève crée des conflits au lieu d'en résoudre.
 
 ## 8. Réglages
 
-- **Mon profil** : photo, prénom, nom, date de naissance, langue. Le **statut** y est
+- **Mon profil** : photo, prénom, nom, date de naissance, **sexe** (Femme, Homme,
+  Non précisé) et **taille** en cm, langue. Sexe et taille sont facultatifs, mais
+  nécessaires à l'IMC, au poids de forme et au suivi de taille. Le **statut** y est
   affiché, non modifiable : personne ne change son propre statut, et les statuts se
   configurent au navigateur.
 - **Rappels de tâches** (maquettes `35-rappels.html`, `36-rappel-ajout.html`) : propres
@@ -417,6 +433,8 @@ foyer qui désigne un mauvais élève crée des conflits au lieu d'en résoudre.
 - **Tâches récurrentes sur l'accueil** : activé par défaut, propre au téléphone.
   Masquées, elles restent dans Tâches, leurs rappels sonnent toujours, et l'accueil
   dit « N tâches récurrentes aujourd'hui, masquées · Voir dans Tâches ».
+- **Ranger les tâches par groupe** : désactivé par défaut, propre au téléphone.
+  L'accueil et l'agenda rangent alors leurs tâches par groupe.
 - Synchronisation : état, dernière synchro, nombre de mutations en attente,
   « Synchroniser maintenant », et un bouton de diagnostic qui copie l'état technique
   (sans jeton) pour un rapport de bug.
@@ -503,11 +521,28 @@ plugin est activé (par le serveur, ou dans Réglages › Plugins sans serveur).
   jauge et le trait de ce qu'on prévoyait à cette heure-ci, le bandeau « Un peu en retard
   sur le rythme » seulement si c'est le cas ; Verre 25 cl, Tasse 20 cl, Bouteille 50 cl,
   Autre ; la liste du jour (✕ pour retirer) ; les 7 derniers jours.
-- **Poids** : moyenne de la semaine, objectif et écart sur 3 mois, courbe lissée sur
-  4 pesées avec la ligne de l'objectif, dernière pesée, IMC (avec l'avertissement pour
-  qui fait du sport) et tour de taille ; « Me peser » ouvre une feuille (poids, tour de
-  taille facultatif). Moins de 18 ans : la courbe seulement, si un adulte qui suit
-  l'active ; ni IMC ni objectif.
+- **Poids** : moyenne de la semaine et, dessous, la corpulence en pastille de couleur
+  (« Surpoids · IMC 25,5 ») ; objectif et écart sur 3 mois ; la courbe des pesées et
+  de leur moyenne sur 4, avec l'objectif et la bande du **poids de forme** (IMC
+  18,5–24,9) ; la courbe de l'**IMC** sur ses quatre zones de couleur et, dessous, la
+  **réglette** de 15 à 40 ; la carte IMC (poids de forme, écart, avertissement pour qui
+  fait du sport). « Me peser » ouvre une feuille : le poids seulement, plus de tour de
+  taille. IMC et poids de forme seulement pour un adulte qui a déclaré son sexe et sa
+  taille ; sinon un lien vers Mon profil. Moins de 18 ans : la courbe seulement, si un
+  adulte qui suit l'active.
+- **Couleurs de l'IMC** (clair / sombre) : maigreur `#0284c7` / `#38bdf8`, normal
+  `#15803d` / `#4ade80`, surpoids `#d97706` / `#fbbf24`, obésité `#dc2626` / `#f87171`.
+  Les classes d'obésité se nomment : modérée, sévère, morbide.
+- **Poids, taille et objectif** (la roue de l'onglet) : taille (celle de Mon profil),
+  « Suivre ma taille » (il faut le sexe et la taille), le **poids conseillé** —
+  corpulence normale pour cette taille et poids selon Lorentz, avec « Prendre ce
+  poids » —, le poids visé avec la réglette de son IMC, le rythme.
+- **Taille** (onglet présent quand on suit sa taille) : dernière mesure, évolution,
+  courbe, liste des mesures (supprimer après confirmation), « Me mesurer ». La
+  dernière mesure devient la taille du compte. Les courbes de croissance en
+  percentiles pourront s'y ajouter.
+- **Graphiques** : les valeurs et l'unité à gauche, les dates en bas ; toucher ou
+  glisser montre la valeur du point le plus proche.
 - **Sport** : des rappels (nom, heures, pastilles des jours, interrupteur, prochaine
   fois). La notification propose **OK**, **Dans 30 min** et **Pas aujourd'hui**.
 - **Rappel pour boire** : seulement si on est en retard sur le rythme, dans sa journée,
