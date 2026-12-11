@@ -436,7 +436,7 @@ private fun FoyerInstalle() {
 
                     composable(EntreeDuVolet.SANTE.route) {
                         val modele: ModeleSante = viewModel(factory = ModeleSante.fabrique(conteneur.sante, depot, conteneur.synchro))
-                        EcranSante(modele = modele)
+                        EcranSante(modele = modele, onOuvrirProfil = { aller(EntreeDuVolet.PROFIL.route) })
                     }
 
                     composable(ROUTE_SORTIE) {

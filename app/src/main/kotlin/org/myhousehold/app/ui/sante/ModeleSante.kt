@@ -26,6 +26,8 @@ import org.myhousehold.app.donnees.Synchronisation
 import org.myhousehold.app.donnees.SuiviSante
 import org.myhousehold.core.Boisson
 import org.myhousehold.core.Membre
+import org.myhousehold.core.MesureTaille
+import org.myhousehold.core.Sexe
 import org.myhousehold.core.Pesee
 import org.myhousehold.core.RappelSport
 import org.myhousehold.core.ReglagesSante
@@ -36,6 +38,7 @@ data class EtatSante(
     val boissons: List<Boisson> = emptyList(),
     val pesees: List<Pesee> = emptyList(),
     val rappels: List<RappelSport> = emptyList(),
+    val tailles: List<MesureTaille> = emptyList(),
     val moi: Membre? = null,
     val suivi: SuiviSante? = null,
     /** Lié à un serveur : on peut voir ce que les autres partagent, et régler les enfants. */
@@ -46,6 +49,9 @@ data class EtatSante(
     val aujourdHui: LocalDate get() = maintenant.toLocalDateTime(zone).date
     val age: Int? get() = Sante.ageLe(moi?.dateDeNaissance, aujourdHui)
     val mineur: Boolean get() = Sante.estMineur(age)
+
+    /** L'IMC et le poids de forme : adulte, sexe et taille déclarés dans Mon profil. */
+    val imcPermis: Boolean get() = Sante.imcPermis(reglages.sexe, reglages.tailleCm, mineur)
 
     /** Un enfant ne suit son poids que si un parent l'a activé. */
     val poidsPermis: Boolean get() = !mineur || suivi?.poids == true
@@ -68,6 +74,8 @@ data class VueAutre(
     val fin: Int,
     val pesees: List<Pesee>?,
     val tailleCm: Int?,
+    val sexe: Sexe?,
+    val tailles: List<MesureTaille>,
     val poidsVise: Double?,
     val sportif: Boolean,
     val rappels: List<RappelSport>?,
@@ -97,7 +105,7 @@ class ModeleSante(
 
     val etat: StateFlow<EtatSante> = combine(
         combine(sante.reglages, sante.boissons(), sante.pesees, sante.rappels) { r, b, p, rs -> listOf(r, b, p, rs) },
-        combine(depot.moi, sante.suivi, depot.foyer, horloge) { m, s, f, h -> listOf(m, s, f, h) },
+        combine(depot.moi, sante.suivi, depot.foyer, horloge, sante.tailles) { m, s, f, h, t -> listOf(m, s, f, h, t) },
     ) { a, b ->
         @Suppress("UNCHECKED_CAST")
         EtatSante(
@@ -109,6 +117,7 @@ class ModeleSante(
             suivi = b[1] as SuiviSante?,
             lie = (b[2] as org.myhousehold.core.Foyer?)?.local == false,
             maintenant = b[3] as Instant,
+            tailles = b[4] as List<MesureTaille>,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EtatSante())
 
@@ -151,7 +160,10 @@ class ModeleSante(
 
     fun boire(ml: Int) = viewModelScope.launch { sante.boire(ml) }
     fun retirerBoisson(id: String) = viewModelScope.launch { sante.retirerBoisson(id) }
-    fun peser(kg: Double, tour: Double?) = viewModelScope.launch { sante.peser(kg, tour) }
+    // Plus de tour de taille à la pesée : seulement le poids.
+    fun peser(kg: Double) = viewModelScope.launch { sante.peser(kg, null) }
+    fun mesurer(cm: Double) = viewModelScope.launch { sante.mesurer(cm) }
+    fun retirerMesure(id: String) = viewModelScope.launch { sante.retirerMesure(id) }
     fun enregistrerRappel(r: RappelSport) = viewModelScope.launch { sante.enregistrerRappel(r) }
     fun basculerRappel(id: String, actif: Boolean) = viewModelScope.launch { sante.basculerRappel(id, actif) }
     fun supprimerRappel(id: String) = viewModelScope.launch { sante.supprimerRappel(id) }
@@ -224,6 +236,8 @@ class ModeleSante(
                 }
             },
             tailleCm = w?.takeIf { !it.isNull("heightCm") }?.optInt("heightCm"),
+            sexe = w?.takeIf { !it.isNull("sex") }?.optString("sex")?.let { x -> Sexe.entries.firstOrNull { it.name == x } },
+            tailles = w?.optJSONArray("heights")?.let { DepotSante.taillesDepuis(it) }.orEmpty().sortedBy { it.quand },
             poidsVise = w?.takeIf { !it.isNull("targetKg") }?.optDouble("targetKg"),
             sportif = w?.optBoolean("sporty") == true,
             rappels = s?.let {

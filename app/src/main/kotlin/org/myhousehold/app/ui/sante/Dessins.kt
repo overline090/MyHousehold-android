@@ -14,6 +14,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -64,65 +74,75 @@ data class JourDeBoisson(val lettre: String, val ml: Int, val objectif: Int) {
     val atteint: Boolean get() = ml >= objectif
 }
 
-/** Les sept derniers jours : la barre pleine quand l'objectif est atteint, l'objectif en pointillés. */
+/**
+ * Les sept derniers jours : la barre pleine quand l'objectif est atteint,
+ * l'objectif en pointillés, les litres à gauche, les jours en bas. Toucher
+ * une barre montre ce qui a été bu ce jour-là.
+ */
 @Composable
 fun BarresDeLaSemaine(jours: List<JourDeBoisson>, modifier: Modifier = Modifier) {
     val e = eau()
-    val gris = nuancier().gris
-    val haut = (jours.maxOfOrNull { maxOf(it.ml, it.objectif) } ?: 1).coerceAtLeast(1)
-    Column(modifier = modifier.fillMaxWidth()) {
-        Canvas(modifier = Modifier.fillMaxWidth().height(120.dp)) {
-            val pas = size.width / jours.size
-            val largeur = pas * 0.6f
-            jours.forEachIndexed { i, j ->
-                val x = i * pas + (pas - largeur) / 2
-                val h = size.height * j.ml / haut
-                drawRoundRect(
-                    if (j.atteint) e.plein else e.doux,
-                    topLeft = Offset(x, size.height - h),
-                    size = Size(largeur, h),
-                    cornerRadius = CornerRadius(4.dp.toPx()),
-                )
-                val yObjectif = size.height - size.height * j.objectif / haut
-                drawLine(
-                    gris, Offset(x - 3.dp.toPx(), yObjectif), Offset(x + largeur + 3.dp.toPx(), yObjectif),
-                    strokeWidth = 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f)),
-                )
-            }
-        }
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
-            jours.forEach { Text(it.lettre, style = MaterialTheme.typography.labelSmall, color = gris) }
-        }
-    }
-}
-
-/** Trois mois de pesées : les points, la moyenne sur quatre pesées, le poids visé en pointillés. */
-@Composable
-fun CourbeDuPoids(pesees: List<Pesee>, vise: Double?, maintenant: Instant, modifier: Modifier = Modifier) {
     val n = nuancier()
-    val trois = 91L * 86_400_000L
-    val debut = maintenant.toEpochMilliseconds() - trois
-    val recentes = pesees.filter { it.quand.toEpochMilliseconds() >= debut }.sortedBy { it.quand }
-    if (recentes.isEmpty()) return
-    val lisse = Sante.moyenneGlissante(recentes)
-    val valeurs = recentes.map { it.kg } + listOfNotNull(vise)
-    val bas = kotlin.math.floor(valeurs.min() - 0.5)
-    val hautBrut = kotlin.math.ceil(valeurs.max() + 0.5)
-    val haut = if (hautBrut == bas) bas + 1 else hautBrut
-    Canvas(modifier = modifier.fillMaxWidth().height(180.dp).semantics { contentDescription = "Courbe du poids sur trois mois" }) {
-        fun x(p: Pesee) = size.width * (p.quand.toEpochMilliseconds() - debut).toFloat() / trois
-        fun y(v: Double) = (size.height * (1 - (v - bas) / (haut - bas))).toFloat()
-        if (vise != null) {
-            drawLine(
-                n.gris, Offset(0f, y(vise)), Offset(size.width, y(vise)),
-                strokeWidth = 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f)),
-            )
+    val gris = n.gris
+    val mesure = rememberTextMeasurer()
+    val styleAxe = TextStyle(fontSize = 11.sp, color = gris)
+    val styleBulle = TextStyle(fontSize = 12.sp, color = n.fond)
+    val maxi = (jours.maxOfOrNull { maxOf(it.ml, it.objectif) } ?: 1).coerceAtLeast(1)
+    // Une graduation tous les 0,5 L (ou 1 L au-delà de 3 L).
+    val pas = if (maxi > 3000) 1000 else 500
+    val haut = ((maxi + pas - 1) / pas) * pas
+    var choisi by remember(jours) { mutableStateOf<Int?>(null) }
+    Canvas(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(150.dp)
+            .semantics { contentDescription = "Ce qui a été bu les sept derniers jours, en litres" }
+            .pointerInput(jours) {
+                detectTapGestures { o ->
+                    val gauche = 36.dp.toPx()
+                    val i = ((o.x - gauche) / ((size.width - gauche) / jours.size)).toInt()
+                    choisi = i.takeIf { it in jours.indices && it != choisi }
+                }
+            },
+    ) {
+        val gauche = 36.dp.toPx()
+        val hautZone = 16.dp.toPx()
+        val basZone = size.height - 18.dp.toPx()
+        fun y(ml: Int) = basZone - (basZone - hautZone) * ml / haut
+        drawText(mesure.measure("L", styleAxe), topLeft = Offset(0f, 0f))
+        (0..haut step pas).forEach { v ->
+            drawLine(n.trait, Offset(gauche, y(v)), Offset(size.width, y(v)), strokeWidth = 1f)
+            val t = mesure.measure(Sante.litres(v).removeSuffix(" L"), styleAxe)
+            drawText(t, topLeft = Offset(gauche - 6.dp.toPx() - t.size.width, y(v) - t.size.height / 2f))
         }
-        recentes.forEach { drawCircle(n.accent.copy(alpha = 0.35f), 3.5.dp.toPx(), Offset(x(it), y(it.kg))) }
-        if (lisse.size > 1) {
-            val chemin = Path()
-            recentes.forEachIndexed { i, p -> if (i == 0) chemin.moveTo(x(p), y(lisse[i])) else chemin.lineTo(x(p), y(lisse[i])) }
-            drawPath(chemin, n.accent, style = Stroke(width = 2.5.dp.toPx()))
+        val pasX = (size.width - gauche) / jours.size
+        val largeur = pasX * 0.6f
+        jours.forEachIndexed { i, j ->
+            val x = gauche + i * pasX + (pasX - largeur) / 2
+            val h = basZone - y(j.ml)
+            drawRoundRect(
+                if (j.atteint) e.plein else e.doux,
+                topLeft = Offset(x, basZone - h),
+                size = Size(largeur, h),
+                cornerRadius = CornerRadius(4.dp.toPx()),
+            )
+            drawLine(
+                gris, Offset(x - 3.dp.toPx(), y(j.objectif)), Offset(x + largeur + 3.dp.toPx(), y(j.objectif)),
+                strokeWidth = 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f)),
+            )
+            val t = mesure.measure(j.lettre, styleAxe)
+            drawText(t, topLeft = Offset(x + largeur / 2 - t.size.width / 2f, basZone + 4.dp.toPx()))
+        }
+        choisi?.let { i ->
+            val j = jours[i]
+            val t = mesure.measure("${Sante.litres(j.ml)} sur ${Sante.litres(j.objectif)}", styleBulle)
+            val marge = 6.dp.toPx()
+            val l = t.size.width + 2 * marge
+            val cx = gauche + i * pasX + pasX / 2
+            val bx = (cx - l / 2).coerceIn(0f, size.width - l)
+            val by = (y(j.ml) - t.size.height - marge - 8.dp.toPx()).coerceAtLeast(0f)
+            drawRoundRect(n.encre, Offset(bx, by), Size(l, t.size.height + marge), CornerRadius(6.dp.toPx()))
+            drawText(t, topLeft = Offset(bx + marge, by + marge / 2))
         }
     }
 }

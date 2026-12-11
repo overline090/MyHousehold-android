@@ -233,7 +233,11 @@ fun ObjectifPoids(etat: EtatSante, modele: ModeleSante, onFermer: () -> Unit) {
     var vise by rememberSaveable { mutableStateOf(r.poidsVise?.let { Sante.kg(it).removeSuffix(" kg") } ?: "") }
     var rythme by rememberSaveable { mutableStateOf(r.rythme) }
     var sportif by rememberSaveable { mutableStateOf(r.sportif) }
-    val cm = taille.toIntOrNull()?.takeIf { it in 50..250 }
+    var suivreTaille by rememberSaveable { mutableStateOf(r.suiviTaille) }
+    val cm = taille.toIntOrNull()?.takeIf { it in 40..250 }
+    /** Le suivi de taille demande le sexe et la taille déclarés. */
+    val peutSuivre = r.sexe != null && cm != null
+    val imcVise = if (kgViseOuNul(vise) != null && cm != null) Sante.imc(kgViseOuNul(vise)!!, cm) else null
     val kgVise = vise.replace(',', '.').toDoubleOrNull()?.takeIf { it in 20.0..300.0 }
     val minimum = cm?.let { Sante.poidsMinimum(it) }
     val tropBas = kgVise != null && minimum != null && kgVise < minimum
@@ -261,17 +265,54 @@ fun ObjectifPoids(etat: EtatSante, modele: ModeleSante, onFermer: () -> Unit) {
         return if (moitie == "mi-") "Vers mi-$mois" else "Vers $moitie $mois"
     }
 
-    PleinEcran("Objectif de poids", onFermer) {
+    PleinEcran("Poids, taille et objectif", onFermer) {
         OutlinedTextField(
             value = taille,
             onValueChange = { taille = it.filter(Char::isDigit).take(3) },
             label = { Text("Taille") },
             suffix = { Text("cm") },
-            supportingText = { cm?.let { Text(tailleEnMetres(it)) } },
+            supportingText = { Text((cm?.let { tailleEnMetres(it) + " · " } ?: "") + "la même que dans Mon profil") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth(),
         )
+        Bascule(
+            "Suivre ma taille",
+            if (peutSuivre) "Des mesures datées et leur courbe, dans un onglet Taille."
+            else "Indiquez d’abord votre ${if (r.sexe == null) "sexe" else "taille"} dans Mon profil.",
+            suivreTaille && peutSuivre,
+            { suivreTaille = it },
+            enabled = peutSuivre,
+        )
+        if (!etat.mineur && cm != null) {
+            // Le poids conseillé : la corpulence normale pour cette taille, et Lorentz s'il y a le sexe.
+            val bas = Sante.poidsMinimum(cm)
+            val haut = Sante.poidsMaximum(cm)
+            val ideal = Sante.poidsIdeal(cm, r.sexe)
+            CarteFoyer(couleurBordure = couleurImc(org.myhousehold.core.CategorieImc.NORMALE)) {
+                Text("Poids conseillé", style = MaterialTheme.typography.titleSmall)
+                Text("Corpulence normale pour $cm cm : ${unChiffre(bas)} – ${unChiffre(haut)} kg", style = MaterialTheme.typography.bodyMedium)
+                Text("IMC de 18,5 à 24,9", style = MaterialTheme.typography.bodySmall, color = n.gris)
+                if (ideal != null) {
+                    Spacer(Modifier.height(6.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(Sante.kg(ideal), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text(
+                                "selon la formule de Lorentz, ${if (r.sexe == org.myhousehold.core.Sexe.HOMME) "homme" else "femme"}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = n.gris,
+                            )
+                        }
+                        if (kgVise != ideal) {
+                            TextButton(onClick = { vise = Sante.kg(ideal).removeSuffix(" kg") }) { Text("Prendre ce poids") }
+                        }
+                    }
+                } else if (r.sexe == null) {
+                    Text("Indiquez votre sexe dans Mon profil pour un poids conseillé plus précis.", style = MaterialTheme.typography.bodySmall, color = n.gris)
+                }
+            }
+        }
         OutlinedTextField(
             value = vise,
             onValueChange = { vise = it },
@@ -280,7 +321,7 @@ fun ObjectifPoids(etat: EtatSante, modele: ModeleSante, onFermer: () -> Unit) {
             supportingText = {
                 when {
                     tropBas -> Text("Sous un IMC de 18,5 : au moins ${Sante.kg(minimum!!)}.", color = n.rouge)
-                    kgVise != null && cm != null -> Text("IMC ${String.format(java.util.Locale.FRANCE, "%.1f", Sante.imc(kgVise, cm))}")
+                    imcVise != null -> Text("IMC ${unChiffre(imcVise)} — ${Sante.corpulenceEnClair(imcVise).lowercase()}")
                     else -> Text("Facultatif")
                 }
             },
@@ -289,13 +330,14 @@ fun ObjectifPoids(etat: EtatSante, modele: ModeleSante, onFermer: () -> Unit) {
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             modifier = Modifier.fillMaxWidth(),
         )
+        if (imcVise != null && !etat.mineur) RegletteImc(imcVise)
         TitreDeSection("Rythme")
         Choix("Doux — 0,25 kg par semaine", vers(Rythme.DOUX), rythme == Rythme.DOUX, { rythme = Rythme.DOUX })
         Choix("Régulier — 0,5 kg par semaine", vers(Rythme.REGULIER), rythme == Rythme.REGULIER, { rythme = Rythme.REGULIER })
         Choix("Sans date", "Juste la courbe et la ligne de l’objectif", rythme == Rythme.SANS_DATE, { rythme = Rythme.SANS_DATE })
         Bascule(
             "Je fais du sport régulièrement",
-            "Musculation, course… L’IMC s’affiche alors avec le tour de taille, et prendre du muscle ne compte pas comme un écart.",
+            "L’IMC ne distingue pas le muscle de la graisse : à lire avec prudence.",
             sportif,
             { sportif = it },
         )
@@ -309,15 +351,26 @@ fun ObjectifPoids(etat: EtatSante, modele: ModeleSante, onFermer: () -> Unit) {
         Button(
             onClick = {
                 portee.launch {
-                    modele.changer { it.copy(tailleCm = cm, poidsVise = if (vise.isBlank()) null else kgVise, rythme = rythme, sportif = sportif) }
+                    modele.changer {
+                        it.copy(
+                            tailleCm = cm,
+                            poidsVise = if (vise.isBlank()) null else kgVise,
+                            rythme = rythme,
+                            sportif = sportif,
+                            suiviTaille = suivreTaille && peutSuivre,
+                        )
+                    }
                     onFermer()
                 }
             },
             enabled = !tropBas && (vise.isBlank() || kgVise != null) && (taille.isBlank() || cm != null),
             modifier = Modifier.fillMaxWidth(),
-        ) { Text("Enregistrer l’objectif") }
+        ) { Text("Enregistrer") }
     }
 }
+
+/** Le poids visé saisi, s'il est lisible. */
+private fun kgViseOuNul(vise: String): Double? = vise.replace(',', '.').toDoubleOrNull()?.takeIf { it in 20.0..300.0 }
 
 private val MOIS = listOf("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre")
 

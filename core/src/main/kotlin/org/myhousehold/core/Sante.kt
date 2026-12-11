@@ -9,6 +9,7 @@ import kotlinx.datetime.atTime
 import kotlinx.datetime.plus
 import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /**
@@ -34,6 +35,25 @@ enum class Corpulence(val libelle: String) {
     SURPOIDS("Surpoids"),
     OBESITE("Obésité"),
 }
+
+/**
+ * Les quatre catégories de l'IMC d'un adulte (OMS), avec leurs bornes :
+ * de quoi les nommer et les colorer sur une réglette ou une courbe.
+ */
+enum class CategorieImc(val libelle: String, val de: Double, val a: Double) {
+    MAIGREUR("Maigreur", 0.0, 18.5),
+    NORMALE("Normal", 18.5, 25.0),
+    SURPOIDS("Surpoids", 25.0, 30.0),
+    OBESITE("Obésité", 30.0, 100.0),
+    ;
+
+    companion object {
+        fun de(imc: Double): CategorieImc = entries.firstOrNull { imc < it.a } ?: OBESITE
+    }
+}
+
+/** Une mesure de taille datée : le suivi de taille. */
+data class MesureTaille(val id: String, val quand: Instant, val cm: Double)
 
 /** Mes réglages. Rien n'est partagé par défaut ; le repère choisi ne sort pas du téléphone ni du serveur. */
 data class ReglagesSante(
@@ -97,6 +117,7 @@ object Sante {
     const val VERRE_ML = 250
     const val MAJORITE = 18
     const val IMC_MINIMUM = 18.5
+    const val IMC_MAXIMUM = 24.9
     val LETTRES = listOf("L", "M", "M", "J", "V", "S", "D")
     val JOURS = listOf("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
     private val HEURE = Regex("^([01]?\\d|2[0-3]):[0-5]\\d$")
@@ -174,6 +195,42 @@ object Sante {
         imc < 30 -> Corpulence.SURPOIDS
         else -> Corpulence.OBESITE
     }
+
+    /** Le nom en entier, avec la classe d'obésité : modérée, sévère, morbide. */
+    fun corpulenceEnClair(imc: Double): String = when {
+        imc < 16 -> "Maigreur marquée"
+        imc < 18.5 -> "Maigreur"
+        imc < 25 -> "Corpulence normale"
+        imc < 30 -> "Surpoids"
+        imc < 35 -> "Obésité modérée"
+        imc < 40 -> "Obésité sévère"
+        else -> "Obésité morbide"
+    }
+
+    /** L'IMC et le poids de forme : un adulte qui a déclaré son sexe et sa taille. */
+    fun imcPermis(sexe: Sexe?, tailleCm: Int?, mineur: Boolean): Boolean = !mineur && sexe != null && tailleCm != null
+
+    /** Le poids le plus haut d'une corpulence normale : celui d'un IMC de 24,9. */
+    fun poidsMaximum(tailleCm: Int): Double {
+        val m = tailleCm / 100.0
+        return floor(IMC_MAXIMUM * m * m * 10) / 10
+    }
+
+    /**
+     * Un poids « idéal » indicatif, selon la formule de Lorentz : taille − 100
+     * − (taille − 150) / 4 pour un homme, / 2,5 pour une femme. Ramené dans la
+     * corpulence normale, et seulement de 140 à 220 cm.
+     */
+    fun poidsIdeal(tailleCm: Int, sexe: Sexe?): Double? {
+        if (sexe == null || tailleCm < 140 || tailleCm > 220) return null
+        val brut = tailleCm - 100 - (tailleCm - 150) / (if (sexe == Sexe.HOMME) 4.0 else 2.5)
+        val borne = brut.coerceIn(poidsMinimum(tailleCm), poidsMaximum(tailleCm))
+        return Math.round(borne * 10) / 10.0
+    }
+
+    /** La taille au moment d'une pesée : la dernière mesure d'avant, sinon celle du compte. */
+    fun tailleLe(quand: Instant, mesures: List<MesureTaille>, parDefaut: Int?): Double? =
+        mesures.filter { it.quand <= quand }.maxByOrNull { it.quand }?.cm ?: parDefaut?.toDouble()
 
     /** Le poids visé le plus bas qu'on propose : celui d'un IMC de 18,5. */
     fun poidsMinimum(tailleCm: Int): Double {

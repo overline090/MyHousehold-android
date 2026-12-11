@@ -342,6 +342,12 @@ class Synchronisation(
         val santeBoissons = if (santeProfil != null) lire(api, "/sante/drinks?from=$depuisBoissons").liste().objets() else emptyList()
         val santePesees = if (santeProfil != null) lire(api, "/sante/weighings").liste().objets() else emptyList()
         val santeRappels = if (santeProfil != null) lire(api, "/sante/reminders").liste().objets() else emptyList()
+        // Un serveur plus ancien n'a pas le suivi de taille : null, et les mesures du téléphone restent.
+        val santeTailles = if (santeProfil?.has("heightTracking") == true) {
+            appeler(api, "GET", "/sante/heights").takeIf { it.reussie }?.liste()
+        } else {
+            null
+        }
 
         val ancienFoyer = base.foyers().courant() ?: return
         val ancienMoi = base.membres().monCompte()
@@ -510,7 +516,7 @@ class Synchronisation(
                 },
             )
 
-            if (santeProfil != null) sante.remplacerDepuisLeServeur(santeProfil, santeBoissons, santePesees, santeRappels)
+            if (santeProfil != null) sante.remplacerDepuisLeServeur(santeProfil, santeBoissons, santePesees, santeRappels, santeTailles)
         }
 
         if (base.synchro().premiere() == null) oublierLesImagesOrphelines()

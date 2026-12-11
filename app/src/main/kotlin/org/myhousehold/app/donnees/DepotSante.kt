@@ -13,6 +13,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.myhousehold.app.sante.EchangeHealthConnect
 import org.myhousehold.core.Boisson
+import org.myhousehold.core.MesureTaille
 import org.myhousehold.core.Pesee
 import org.myhousehold.core.RappelSport
 import org.myhousehold.core.ReglagesSante
@@ -44,6 +45,10 @@ class DepotSante(
 
     private val _reglages = MutableStateFlow(lireReglages())
     val reglages: StateFlow<ReglagesSante> = _reglages.asStateFlow()
+
+    private val _tailles = MutableStateFlow(lireTailles())
+    /** Le suivi de taille : mes mesures, de la plus ancienne à la plus récente. */
+    val tailles: StateFlow<List<MesureTaille>> = _tailles.asStateFlow()
 
     private val _suivi = MutableStateFlow(lireSuivi())
     val suivi: StateFlow<SuiviSante?> = _suivi.asStateFlow()
@@ -109,6 +114,36 @@ class DepotSante(
         base.sante().enregistrerPesee(p.copy(supprimeLe = Clock.System.now().toEpochMilliseconds()))
         file.appel("DELETE", "/sante/weighings/$id")
     }
+
+    // ── Taille ─────────────────────────────────────────────────────
+
+    /** Une mesure ; la plus récente devient la taille du compte, celle de l'IMC. */
+    suspend fun mesurer(cm: Double, quand: Instant = Clock.System.now()) {
+        if (cm !in 30.0..250.0) return
+        val id = nouvelId()
+        retenirTailles((_tailles.value + MesureTaille(id, quand, cm)).sortedBy { it.quand })
+        file.appel("POST", "/sante/heights", JSONObject().put("id", id).put("at", quand.toString()).put("cm", cm))
+    }
+
+    suspend fun retirerMesure(id: String) {
+        if (_tailles.value.none { it.id == id }) return
+        retenirTailles(_tailles.value.filterNot { it.id == id })
+        file.appel("DELETE", "/sante/heights/$id")
+    }
+
+    private fun retenirTailles(l: List<MesureTaille>, suivreLaDerniere: Boolean = true) {
+        _tailles.value = l
+        val json = JSONArray(l.map { JSONObject().put("id", it.id).put("at", it.quand.toString()).put("cm", it.cm) })
+        prefs.edit().putString(CLE_TAILLES, json.toString()).apply()
+        // Le serveur en fait autant de son côté : pas besoin de renvoyer le profil.
+        if (suivreLaDerniere) {
+            l.maxByOrNull { it.quand }?.let { d -> retenirReglages(_reglages.value.copy(tailleCm = Math.round(d.cm).toInt())) }
+        }
+    }
+
+    private fun lireTailles(): List<MesureTaille> = prefs.getString(CLE_TAILLES, null)?.let { t ->
+        runCatching { taillesDepuis(JSONArray(t)) }.getOrNull()
+    } ?: emptyList()
 
     // ── Rappels de sport ───────────────────────────────────────────
 
@@ -196,7 +231,13 @@ class DepotSante(
     // ── Ce que le serveur rend ─────────────────────────────────────
 
     /** Le serveur fait foi pour ses données ; Health Connect reste le choix de ce téléphone. */
-    suspend fun remplacerDepuisLeServeur(profil: JSONObject, boissons: List<JSONObject>, pesees: List<JSONObject>, rappels: List<JSONObject>) {
+    suspend fun remplacerDepuisLeServeur(
+        profil: JSONObject,
+        boissons: List<JSONObject>,
+        pesees: List<JSONObject>,
+        rappels: List<JSONObject>,
+        tailles: JSONArray? = null,
+    ) {
         val s = base.sante()
         s.viderBoissons()
         s.boissons(boissons.mapNotNull { b -> runCatching { SanteBoissonEntite(b.getString("id"), Instant.parse(b.getString("at")).toEpochMilliseconds(), b.getInt("ml")) }.getOrNull() })
@@ -234,6 +275,8 @@ class DepotSante(
             },
         )
         retenirReglages(reglagesDuServeur(profil, _reglages.value.healthConnect))
+        // La taille du compte vient du profil : les mesures ne la recalculent pas ici.
+        tailles?.let { retenirTailles(taillesDepuis(it).sortedBy { m -> m.quand }, suivreLaDerniere = false) }
         val suivi = profil.optJSONObject("followedBy")?.let { f ->
             val noms = f.optJSONArray("followers") ?: JSONArray()
             SuiviSante(
@@ -307,7 +350,15 @@ class DepotSante(
         private const val JOUR_MS = 86_400_000L
         private const val CLE_REGLAGES = "reglages"
         private const val CLE_SUIVI = "suivi"
+        private const val CLE_TAILLES = "tailles"
         private const val CLE_HC_LU = "healthConnectLuJusqua"
+
+        fun taillesDepuis(a: JSONArray): List<MesureTaille> = (0 until a.length()).mapNotNull { i ->
+            runCatching {
+                val o = a.getJSONObject(i)
+                MesureTaille(o.getString("id"), Instant.parse(o.getString("at")), o.getDouble("cm"))
+            }.getOrNull()
+        }
 
         fun reglagesDuServeur(o: JSONObject, healthConnect: Boolean) = ReglagesSante(
             repere = o.optString("waterReference").takeIf { !o.isNull("waterReference") }?.let { r -> Repere.entries.firstOrNull { it.name == r } },
