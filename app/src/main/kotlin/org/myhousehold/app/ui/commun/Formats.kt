@@ -101,6 +101,9 @@ fun resteEnClair(jours: Int): String = when {
 }
 
 /** « 15 septembre 2027 » : la date entière, quand elle est lointaine. */
+/** « mardi 16 décembre », avec l'année si ce n'est pas celle d'aujourd'hui. */
+fun LocalDate.enClairAvecJour(): String = "${JOURS[dayOfWeek]} ${enClairJourMois()}"
+
 fun LocalDate.enClairLong(): String = "$dayOfMonth ${MOIS[monthNumber - 1]} $year"
 
 fun Instant.dansLaZone(zone: TimeZone = TimeZone.currentSystemDefault()): LocalDateTime =

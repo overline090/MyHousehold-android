@@ -110,6 +110,8 @@ private const val ROUTE_INVITATION = "foyer/invitation"
 private const val ROUTE_INVITATION_COMPLETE = "$ROUTE_INVITATION/{id}"
 private const val ROUTE_FICHE_ARTICLE = "stock/fiche"
 private const val ROUTE_FICHE_ARTICLE_COMPLETE = "$ROUTE_FICHE_ARTICLE/{id}"
+private const val ROUTE_RENDEZ_VOUS_IMPORTE = "rendez-vous-importe"
+private const val ROUTE_RENDEZ_VOUS_IMPORTE_COMPLETE = "$ROUTE_RENDEZ_VOUS_IMPORTE/{id}"
 private const val ROUTE_RENDEZ_VOUS_COMPLETE = "$ROUTE_RENDEZ_VOUS?id={id}&titre={titre}&jour={jour}"
 
 /** Un paramètre de route facultatif, de type texte. */
@@ -167,7 +169,7 @@ private fun FoyerInstalle() {
     val portee = rememberCoroutineScope()
     val moi by depot.moi.collectAsStateWithLifecycle(initialValue = null)
     val foyer by depot.foyer.collectAsStateWithLifecycle(initialValue = null)
-    val fabriqueReglages = ModeleReglages.fabrique(depot, conteneur.base, conteneur.preferences)
+    val fabriqueReglages = ModeleReglages.fabrique(depot, conteneur.base, conteneur.preferences, conteneur.sante)
 
     fun estSur(route: String) = destinationCourante?.hierarchy?.any { it.route == route } == true
 
@@ -214,7 +216,7 @@ private fun FoyerInstalle() {
     // La barre disparaît sur le formulaire : ce n'est pas un endroit où
     // l'on change d'onglet par inadvertance.
     val barreVisible = destinationCourante != null &&
-        !estSur(ROUTE_FORMULAIRE_COMPLETE) && !estSur(ROUTE_RENDEZ_VOUS_COMPLETE) && !estSur(ROUTE_FICHE_COMPLETE) &&
+        !estSur(ROUTE_FORMULAIRE_COMPLETE) && !estSur(ROUTE_RENDEZ_VOUS_COMPLETE) && !estSur(ROUTE_RENDEZ_VOUS_IMPORTE_COMPLETE) && !estSur(ROUTE_FICHE_COMPLETE) &&
         !estSur(ROUTE_CONNEXION) && !estSur(ROUTE_SORTIE) && !estSur(ROUTE_ARTICLE_COMPLETE) && !estSur(ROUTE_FICHE_ARTICLE_COMPLETE) &&
         !estSur(ROUTE_INVITATION_COMPLETE)
 
@@ -352,7 +354,20 @@ private fun FoyerInstalle() {
                             modele = modele,
                             onNouveauRendezVous = { jour -> navigation.navigate("$ROUTE_RENDEZ_VOUS?jour=$jour") },
                             onOuvrirRendezVous = { id -> navigation.navigate("$ROUTE_RENDEZ_VOUS?id=$id") },
+                            onOuvrirImporte = { id -> navigation.navigate("$ROUTE_RENDEZ_VOUS_IMPORTE/${android.net.Uri.encode(id)}") },
                         )
+                    }
+
+                    composable(
+                        route = ROUTE_RENDEZ_VOUS_IMPORTE_COMPLETE,
+                        arguments = listOf(navArgument("id") { type = NavType.StringType }),
+                    ) { entree ->
+                        val id = entree.arguments?.getString("id").orEmpty()
+                        val modele: org.myhousehold.app.ui.agenda.ModeleRendezVousImporte = viewModel(
+                            key = "importe-$id",
+                            factory = org.myhousehold.app.ui.agenda.ModeleRendezVousImporte.fabrique(depot, conteneur.synchro, id),
+                        )
+                        org.myhousehold.app.ui.agenda.EcranRendezVousImporte(modele = modele, onFerme = { navigation.popBackStack() })
                     }
 
                     composable(

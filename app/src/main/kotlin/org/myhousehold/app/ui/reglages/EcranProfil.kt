@@ -48,13 +48,17 @@ import org.myhousehold.app.ui.commun.TitreDeSection
 import org.myhousehold.app.ui.commun.couleurDe
 import org.myhousehold.app.ui.commun.ChoixDeCouleur
 import org.myhousehold.app.ui.commun.enregistrerPhoto
+import org.myhousehold.app.ui.theme.ChoixSegmente
+import org.myhousehold.core.Sexe
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 
 private val COULEURS = listOf(
     "#0F766E", "#6D28D9", "#B45309", "#15803D", "#BE185D", "#1D4ED8", "#9A3412",
 )
 
 /**
- * Mon profil : prénom, nom, date de naissance, couleur.
+ * Mon profil : prénom, nom, date de naissance, sexe et taille, couleur.
  *
  * Le **statut** y figure, affiché et non modifiable : personne ne change
  * son propre statut, et les statuts eux-mêmes se configurent sur
@@ -78,6 +82,11 @@ fun EcranProfil(
     val portee = rememberCoroutineScope()
     var couleur by remember { mutableStateOf(COULEURS.first()) }
     var charge by remember { mutableStateOf(false) }
+    val reglagesSante by modele.reglagesSante.collectAsStateWithLifecycle()
+    var sexe by remember { mutableStateOf<Sexe?>(null) }
+    var taille by remember { mutableStateOf("") }
+    val tailleCm = taille.trim().toIntOrNull()
+    val tailleInvalide = taille.isNotBlank() && (tailleCm == null || tailleCm !in 40..250)
 
     LaunchedEffect(moi?.id) {
         val membre = moi ?: return@LaunchedEffect
@@ -86,6 +95,8 @@ fun EcranProfil(
         nom = membre.nom
         dateDeNaissance = membre.dateDeNaissance
         couleur = membre.couleur
+        sexe = reglagesSante.sexe
+        taille = reglagesSante.tailleCm?.toString().orEmpty()
         charge = true
     }
 
@@ -143,6 +154,30 @@ fun EcranProfil(
                 aide = "Facultative : personne n’est obligé de la déclarer.",
             )
 
+            // Facultatifs : sans eux, Santé ne montre ni IMC ni poids de forme.
+            TitreDeSection("Sexe")
+            ChoixSegmente(
+                options = listOf(Sexe.FEMME to "Femme", Sexe.HOMME to "Homme", null to "Non précisé"),
+                choisi = sexe,
+                onChoix = { sexe = it },
+            )
+            OutlinedTextField(
+                value = taille,
+                onValueChange = { t -> taille = t.filter { it.isDigit() }.take(3) },
+                label = { Text("Taille") },
+                suffix = { Text("cm") },
+                singleLine = true,
+                isError = tailleInvalide,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                supportingText = {
+                    Text(
+                        if (tailleInvalide) "Entre 40 et 250 cm."
+                        else "Facultatifs, mais nécessaires pour l’IMC, le poids de forme et le suivi de taille.",
+                    )
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+
             TitreDeSection("Couleur")
             ChoixDeCouleur(couleur, COULEURS, onChoix = { couleur = it }, taille = 36)
 
@@ -172,10 +207,10 @@ fun EcranProfil(
 
         Button(
             onClick = {
-                modele.enregistrerProfil(prenom, nom, dateDeNaissance, couleur)
+                modele.enregistrerProfil(prenom, nom, dateDeNaissance, couleur, sexe, tailleCm)
                 onFerme()
             },
-            enabled = prenom.isNotBlank(),
+            enabled = prenom.isNotBlank() && !tailleInvalide,
             modifier = Modifier.fillMaxWidth().padding(20.dp),
         ) {
             Text("Enregistrer")

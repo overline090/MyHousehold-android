@@ -23,6 +23,9 @@ import kotlin.math.roundToInt
  */
 enum class Repere { HOMME, FEMME, AGE, PERSO }
 
+/** Déclaré dans Mon compte, facultatif : requis pour l'IMC, le poids de forme et le suivi de taille. */
+enum class Sexe(val libelle: String) { FEMME("Femme"), HOMME("Homme") }
+
 enum class Rythme(val kgParSemaine: Double?) { DOUX(0.25), REGULIER(0.5), SANS_DATE(null) }
 
 enum class Corpulence(val libelle: String) {
@@ -50,6 +53,13 @@ data class ReglagesSante(
     val partageSport: Boolean = false,
     /** Propre à ce téléphone : l'échange avec Health Connect. */
     val healthConnect: Boolean = false,
+    /** Du compte (Mon profil), recopiés ici : l'IMC en a besoin. */
+    val sexe: Sexe? = null,
+    /** Suivre sa taille : un onglet Taille, des mesures, une courbe. */
+    val suiviTaille: Boolean = false,
+    /** Calculés par le serveur depuis la date de naissance ; null sans elle. */
+    val age: Int? = null,
+    val mineur: Boolean = false,
 )
 
 data class Boisson(val id: String, val quand: Instant, val ml: Int)

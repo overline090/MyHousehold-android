@@ -65,6 +65,7 @@ fun EcranAgenda(
     modele: ModeleAgenda,
     onNouveauRendezVous: (jour: LocalDate) -> Unit,
     onOuvrirRendezVous: (id: String) -> Unit,
+    onOuvrirImporte: (id: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val etat by modele.etat.collectAsStateWithLifecycle()
@@ -181,13 +182,15 @@ fun EcranAgenda(
                             }
                         }
 
-                        // Un rendez-vous venu d'un agenda externe se lit, il ne
-                        // se modifie pas ici.
+                        // Un rendez-vous venu d'un agenda externe s'ouvre en
+                        // lecture seule : il se modifie dans son agenda.
                         is EntreeAgenda.Rendez -> CarteFoyer(
-                            modifier = if (entree.rendezVous.importe) {
-                                Modifier
-                            } else {
-                                Modifier.clickable { onOuvrirRendezVous(entree.rendezVous.id) }
+                            modifier = Modifier.clickable {
+                                if (entree.rendezVous.importe) {
+                                    onOuvrirImporte(entree.rendezVous.id)
+                                } else {
+                                    onOuvrirRendezVous(entree.rendezVous.id)
+                                }
                             },
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {

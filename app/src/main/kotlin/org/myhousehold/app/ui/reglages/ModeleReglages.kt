@@ -31,7 +31,11 @@ class ModeleReglages(
     private val depot: DepotFoyer,
     private val base: BaseLocale,
     private val preferences: PreferencesApp,
+    private val sante: org.myhousehold.app.donnees.DepotSante,
 ) : ViewModel() {
+
+    /** Le sexe et la taille du compte vivent avec les réglages Santé, qui en ont besoin. */
+    val reglagesSante: StateFlow<org.myhousehold.core.ReglagesSante> = sante.reglages
 
     val apparence: StateFlow<Apparence> = preferences.apparence
 
@@ -51,8 +55,11 @@ class ModeleReglages(
         nom: String,
         dateDeNaissance: LocalDate?,
         couleur: String,
+        sexe: org.myhousehold.core.Sexe? = sante.reglages.value.sexe,
+        tailleCm: Int? = sante.reglages.value.tailleCm,
     ) {
         viewModelScope.launch {
+            sante.changerCompte(sexe, tailleCm)
             val existant = base.membres().monCompte() ?: return@launch
             val nouveau = existant.copy(
                 prenom = prenom.trim().ifBlank { existant.prenom },
@@ -87,8 +94,9 @@ class ModeleReglages(
             depot: DepotFoyer,
             base: BaseLocale,
             preferences: PreferencesApp,
+            sante: org.myhousehold.app.donnees.DepotSante,
         ): ViewModelProvider.Factory =
-            viewModelFactory { initializer { ModeleReglages(depot, base, preferences) } }
+            viewModelFactory { initializer { ModeleReglages(depot, base, preferences, sante) } }
     }
 }
 

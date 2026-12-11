@@ -18,6 +18,7 @@ import org.myhousehold.core.RappelSport
 import org.myhousehold.core.ReglagesSante
 import org.myhousehold.core.Repere
 import org.myhousehold.core.Rythme
+import org.myhousehold.core.Sexe
 import java.util.UUID
 
 /** Ce que les adultes qui suivent un enfant en voient — su par l'enfant lui-même. */
@@ -150,6 +151,19 @@ class DepotSante(
         file.appel("PATCH", "/sante/profile", nouveaux.versServeur())
     }
 
+    /**
+     * Le sexe et la taille du compte, choisis dans Mon profil : ils
+     * partent par PATCH /users/me, et Santé les lit pour l'IMC.
+     */
+    suspend fun changerCompte(sexe: Sexe?, tailleCm: Int?) {
+        val actuels = _reglages.value
+        if (actuels.sexe == sexe && actuels.tailleCm == tailleCm) return
+        // Sans sexe ni taille, plus de suivi de taille possible.
+        val suivi = actuels.suiviTaille && sexe != null && tailleCm != null
+        retenirReglages(actuels.copy(sexe = sexe, tailleCm = tailleCm, suiviTaille = suivi))
+        file.appel("PATCH", "/users/me", JSONObject().put("sex", sexe?.name.ouNul()).put("heightCm", tailleCm.ouNul()))
+    }
+
     /** Health Connect est propre à ce téléphone : il ne part pas au serveur. */
     fun choisirHealthConnect(oui: Boolean) = retenirReglages(_reglages.value.copy(healthConnect = oui))
 
@@ -264,7 +278,10 @@ class DepotSante(
 
     private fun retenirReglages(r: ReglagesSante) {
         _reglages.value = r
-        prefs.edit().putString(CLE_REGLAGES, r.versServeur().put("healthConnect", r.healthConnect).toString()).apply()
+        // Ce que le serveur calcule ou garde dans le compte reste ici, sans repartir par /sante/profile.
+        val local = r.versServeur().put("healthConnect", r.healthConnect)
+            .put("sex", r.sexe?.name.ouNul()).put("age", r.age.ouNul()).put("minor", r.mineur)
+        prefs.edit().putString(CLE_REGLAGES, local.toString()).apply()
     }
 
     private fun lireReglages(): ReglagesSante =
@@ -308,6 +325,10 @@ class DepotSante(
             partagePoids = o.optBoolean("shareWeight", false),
             partageSport = o.optBoolean("shareSport", false),
             healthConnect = healthConnect,
+            sexe = o.optString("sex").takeIf { !o.isNull("sex") }?.let { x -> Sexe.entries.firstOrNull { it.name == x } },
+            suiviTaille = o.optBoolean("heightTracking", false),
+            age = if (o.isNull("age") || !o.has("age")) null else o.optInt("age"),
+            mineur = o.optBoolean("minor", false),
         )
     }
 }
@@ -330,6 +351,7 @@ fun ReglagesSante.versServeur(): JSONObject = JSONObject()
     .put("shareDrinks", partageBoire)
     .put("shareWeight", partagePoids)
     .put("shareSport", partageSport)
+    .put("heightTracking", suiviTaille)
 
 fun SanteBoissonEntite.versDomaine() = Boisson(id, Instant.fromEpochMilliseconds(quand), ml)
 
