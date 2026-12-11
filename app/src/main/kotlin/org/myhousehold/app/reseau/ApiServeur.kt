@@ -53,6 +53,7 @@ data class ReponseBrute(val statut: Int, val texte: String) {
     fun objet(): JSONObject = runCatching { JSONObject(texte) }.getOrDefault(JSONObject())
     fun liste(): JSONArray = runCatching { JSONArray(texte) }.getOrDefault(JSONArray())
     val code: String? get() = objet().optJSONObject("error")?.optString("code")?.ifBlank { null }
+    val messageDErreur: String? get() = objet().optJSONObject("error")?.optString("message")?.ifBlank { null }
 }
 
 /** Les jetons rendus par le renouvellement : le jeton de renouvellement tourne à chaque fois. */

@@ -102,6 +102,16 @@ fun EcranServeur(
                                 modifier = Modifier.padding(top = 4.dp),
                             )
                         }
+                        if (etatSynchro.sessionPerdue) {
+                            etatSynchro.raisonDeLaPerte?.let {
+                                Text(
+                                    "Détail : $it",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(top = 4.dp),
+                                )
+                            }
+                        }
                         if (etatSynchro.refuses > 0) {
                             Text(
                                 "${etatSynchro.refuses} geste${if (etatSynchro.refuses > 1) "s" else ""} refusé" +

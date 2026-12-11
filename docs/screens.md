@@ -88,6 +88,13 @@ fait qu'un à la fois (la synchronisation et un écran qui lit en direct se croi
 et le serveur y voyait un vol). Le téléphone envoie aussi un identifiant d'appareil,
 tiré une fois, pour que « Mes appareils » le reconnaisse.
 
+**Session fermée.** L'écran Serveur dit « La session a été fermée » avec le **détail** :
+l'appel refusé, le code et le message du serveur (par exemple « renouvellement refusé
+(REFRESH_TOKEN_REUSED) »). Le message disparaît dès qu'une nouvelle session est ouverte,
+ou dès qu'un appel est accepté, même si la synchronisation échoue ensuite pour une autre
+raison — laquelle est alors affichée telle quelle (« Le serveur a répondu 403 sur … »)
+plutôt que « serveur injoignable ».
+
 - Champ URL, avec `https://` prérempli.
 - Bouton « Vérifier » → appelle `GET /health` et affiche la version du serveur. On
   valide l'adresse avant de demander un mot de passe, sinon une faute de frappe

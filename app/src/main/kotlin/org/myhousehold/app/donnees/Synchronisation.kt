@@ -40,6 +40,8 @@ data class EtatSynchro(
     val erreur: String? = null,
     /** La session a expiré ou a été fermée depuis le serveur : il faut se reconnecter. */
     val sessionPerdue: Boolean = false,
+    /** Ce qui l'a fermée, en clair : l'appel, le code et le message du serveur. */
+    val raisonDeLaPerte: String? = null,
     /** Gestes que le serveur a refusés et qui ont quitté la file. */
     val refuses: Int = 0,
 )
@@ -80,7 +82,17 @@ class Synchronisation(
     /** Lance la boucle : à l'ouverture, après chaque geste, et toutes les cinq minutes. */
     fun demarrer(portee: CoroutineScope) {
         // Un serveur vient d'être lié : la première synchronisation part tout de suite.
-        portee.launch { liaison.serveur.drop(1).collect { if (it != null) file.reveiller() } }
+        portee.launch {
+            liaison.serveur.drop(1).collect {
+                if (it != null) {
+                    // Nouvelle session (QR code, mot de passe) : l'ancien « session
+                    // fermée » ne vaut plus, même si la prochaine synchronisation
+                    // échoue pour une autre raison.
+                    _etat.update { e -> e.copy(sessionPerdue = false, erreur = null, raisonDeLaPerte = null) }
+                    file.reveiller()
+                }
+            }
+        }
         portee.launch {
             while (true) {
                 synchroniser()
@@ -99,6 +111,7 @@ class Synchronisation(
         if (foyer == null || foyer.local) return@withLock false
         val api = liaison.api() ?: return@withLock false
         _etat.update { it.copy(enCours = true, erreur = null) }
+        sessionConfirmee = false
         try {
             val toutEnvoye = envoyer(api)
             if (toutEnvoye) recevoir(api)
@@ -108,26 +121,47 @@ class Synchronisation(
                 it.copy(
                     enCours = false,
                     sessionPerdue = false,
+                    raisonDeLaPerte = null,
                     derniereReussite = if (toutEnvoye) maintenant else it.derniereReussite,
                     erreur = if (toutEnvoye) null else "Le serveur ne répond pas : les gestes attendent dans la file.",
                 )
             }
             toutEnvoye
         } catch (e: SessionPerdue) {
-            _etat.update { it.copy(enCours = false, sessionPerdue = true, erreur = e.message) }
+            _etat.update {
+                it.copy(enCours = false, sessionPerdue = true, erreur = e.message, raisonDeLaPerte = e.raison)
+            }
             false
         } catch (e: IOException) {
-            _etat.update { it.copy(enCours = false, erreur = "Serveur injoignable pour l’instant.") }
+            _etat.update {
+                it.copy(
+                    enCours = false,
+                    // Le serveur a répondu sans refuser la session : elle tient.
+                    sessionPerdue = it.sessionPerdue && !sessionConfirmee,
+                    erreur = "Serveur injoignable pour l’instant." + (e.message?.let { m -> " ($m)" } ?: ""),
+                )
+            }
             false
         } catch (e: Exception) {
-            _etat.update { it.copy(enCours = false, erreur = e.message ?: "La synchronisation a échoué.") }
+            _etat.update {
+                it.copy(
+                    enCours = false,
+                    sessionPerdue = it.sessionPerdue && !sessionConfirmee,
+                    erreur = e.message ?: "La synchronisation a échoué.",
+                )
+            }
             false
         }
     }
 
     // ── Session ─────────────────────────────────────────────────────
 
-    private class SessionPerdue : Exception("La session a été fermée : reconnectez-vous depuis Serveur.")
+    /** [raison] : ce qui l'a fermée, affiché sur l'écran Serveur pour qu'on puisse le rapporter. */
+    private class SessionPerdue(val raison: String) :
+        Exception("La session a été fermée : reconnectez-vous depuis Serveur.")
+
+    /** Un appel de cette synchronisation a été accepté : la session tient. */
+    @Volatile private var sessionConfirmee = false
 
     /**
      * Un seul renouvellement à la fois. Le jeton de renouvellement tourne à
@@ -152,7 +186,8 @@ class Synchronisation(
         if (actuel != null && actuel != perime && System.currentTimeMillis() < expireLe - 30_000) {
             return@withLock actuel
         }
-        val renouvellement = liaison.jetonDeRenouvellement ?: throw SessionPerdue()
+        val renouvellement = liaison.jetonDeRenouvellement
+            ?: throw SessionPerdue("plus de jeton de renouvellement sur ce téléphone")
         val jetons = try {
             api.renouveler(renouvellement)
         } catch (refus: RefusDuServeur) {
@@ -160,7 +195,7 @@ class Synchronisation(
                 // Seulement si personne n'a remplacé le jeton entre-temps
                 // (une reconnexion par QR code, par exemple).
                 if (liaison.jetonDeRenouvellement == renouvellement) liaison.jetonDeRenouvellement = null
-                throw SessionPerdue()
+                throw SessionPerdue("renouvellement refusé (${refus.code ?: "401"}) : ${refus.message}")
             }
             throw IOException(refus.message)
         }
@@ -180,6 +215,7 @@ class Synchronisation(
         return try {
             appeler(api, methode, chemin, corps)
         } catch (e: SessionPerdue) {
+            _etat.update { it.copy(sessionPerdue = true, erreur = e.message, raisonDeLaPerte = e.raison) }
             ReponseBrute(401, "")
         }
     }
@@ -188,8 +224,13 @@ class Synchronisation(
     private suspend fun appeler(api: ApiServeur, methode: String, chemin: String, corps: String? = null): ReponseBrute {
         val utilise = jeton(api)
         val reponse = api.appel(methode, chemin, corps, utilise)
-        if (reponse.statut != 401) return reponse
-        return api.appel(methode, chemin, corps, jeton(api, perime = utilise))
+        if (reponse.statut != 401) {
+            sessionConfirmee = true
+            return reponse
+        }
+        val seconde = api.appel(methode, chemin, corps, jeton(api, perime = utilise))
+        if (seconde.statut != 401) sessionConfirmee = true
+        return seconde
     }
 
     // ── Envoyer ─────────────────────────────────────────────────────
@@ -205,7 +246,7 @@ class Synchronisation(
                 return false
             }
             when {
-                reponse.statut == 401 -> throw SessionPerdue()
+                reponse.statut == 401 -> throw SessionPerdue(refusEnClair(reponse, mutation.type))
                 reponse.reussie || reponse.statut == 409 -> base.mutations().retirer(mutation.id)
                 reponse.statut >= 500 || reponse.statut == 429 || reponse.statut == 408 -> {
                     base.synchro().echec(mutation.id, "HTTP ${reponse.statut}")
@@ -292,8 +333,15 @@ class Synchronisation(
             !o.optBoolean("hasImage") || version == null -> null to null
             fichier != null && ancienne == version && java.io.File(fichier).exists() -> fichier to version
             else -> {
-                val (statut, octets) = api.telecharger("/stock/$dossier/$id/image", jeton(api))
-                if (statut == 401) throw SessionPerdue()
+                val chemin = "/stock/$dossier/$id/image"
+                val utilise = jeton(api)
+                var (statut, octets) = api.telecharger(chemin, utilise)
+                if (statut == 401) {
+                    val seconde = api.telecharger(chemin, jeton(api, perime = utilise))
+                    statut = seconde.first
+                    octets = seconde.second
+                }
+                if (statut == 401) throw SessionPerdue("401 sur GET $chemin")
                 if (octets == null) {
                     fichier to ancienne
                 } else {
@@ -314,12 +362,15 @@ class Synchronisation(
         }
     }
 
+    private fun refusEnClair(r: ReponseBrute, quoi: String): String =
+        "401 sur $quoi" + (r.code?.let { " ($it)" } ?: "") + (r.messageDErreur?.let { " : $it" } ?: "")
+
     // ── Recevoir ────────────────────────────────────────────────────
 
     private suspend fun lire(api: ApiServeur, chemin: String): ReponseBrute {
         val r = appeler(api, "GET", chemin)
-        if (r.statut == 401) throw SessionPerdue()
-        if (!r.reussie) throw IOException("HTTP ${r.statut} sur $chemin")
+        if (r.statut == 401) throw SessionPerdue(refusEnClair(r, "GET $chemin"))
+        if (!r.reussie) throw IllegalStateException("Le serveur a répondu ${r.statut} sur $chemin" + (r.messageDErreur?.let { " : $it" } ?: "."))
         return r
     }
 
