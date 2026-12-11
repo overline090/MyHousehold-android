@@ -129,20 +129,37 @@ class Synchronisation(
 
     private class SessionPerdue : Exception("La session a été fermée : reconnectez-vous depuis Serveur.")
 
-    private suspend fun jeton(api: ApiServeur, forcer: Boolean = false): String {
+    /**
+     * Un seul renouvellement à la fois. Le jeton de renouvellement tourne à
+     * chaque échange : deux renouvellements croisés (la synchronisation et
+     * un écran qui lit en direct) présentaient le même, et le serveur y
+     * voyait un vol — la session tombait.
+     */
+    private val verrouDuJeton = Mutex()
+
+    /**
+     * Le jeton d'accès à jour. [perime] : celui qu'un appel vient de se
+     * voir refuser ; s'il a déjà été remplacé par un autre appel, on prend
+     * le nouveau sans renouveler une seconde fois.
+     */
+    private suspend fun jeton(api: ApiServeur, perime: String? = null): String = verrouDuJeton.withLock {
         liaison.jetonDAccesInitial?.let {
             jetonDAcces = it
             expireLe = System.currentTimeMillis() + 10 * 60_000
             liaison.jetonDAccesInitial = null
         }
         val actuel = jetonDAcces
-        if (!forcer && actuel != null && System.currentTimeMillis() < expireLe - 30_000) return actuel
+        if (actuel != null && actuel != perime && System.currentTimeMillis() < expireLe - 30_000) {
+            return@withLock actuel
+        }
         val renouvellement = liaison.jetonDeRenouvellement ?: throw SessionPerdue()
         val jetons = try {
             api.renouveler(renouvellement)
         } catch (refus: RefusDuServeur) {
-            if (refus.statut == 401 || refus.statut == 403) {
-                liaison.jetonDeRenouvellement = null
+            if (refus.statut == 401) {
+                // Seulement si personne n'a remplacé le jeton entre-temps
+                // (une reconnexion par QR code, par exemple).
+                if (liaison.jetonDeRenouvellement == renouvellement) liaison.jetonDeRenouvellement = null
                 throw SessionPerdue()
             }
             throw IOException(refus.message)
@@ -150,7 +167,7 @@ class Synchronisation(
         liaison.jetonDeRenouvellement = jetons.renouvellement
         jetonDAcces = jetons.acces
         expireLe = System.currentTimeMillis() + jetons.expireDansSecondes * 1000
-        return jetons.acces
+        jetons.acces
     }
 
     /**
@@ -169,9 +186,10 @@ class Synchronisation(
 
     /** Un appel, avec un second essai si le jeton d'accès a expiré entre-temps. */
     private suspend fun appeler(api: ApiServeur, methode: String, chemin: String, corps: String? = null): ReponseBrute {
-        val reponse = api.appel(methode, chemin, corps, jeton(api))
+        val utilise = jeton(api)
+        val reponse = api.appel(methode, chemin, corps, utilise)
         if (reponse.statut != 401) return reponse
-        return api.appel(methode, chemin, corps, jeton(api, forcer = true))
+        return api.appel(methode, chemin, corps, jeton(api, perime = utilise))
     }
 
     // ── Envoyer ─────────────────────────────────────────────────────
@@ -235,8 +253,9 @@ class Synchronisation(
                 // L'image a été remplacée ou retirée depuis : rien à envoyer.
                 if (!fichier.exists()) return ReponseBrute(200, "")
                 val chemin = m.getString("chemin")
-                var reponse = api.envoyerFichier(chemin, fichier, jeton(api))
-                if (reponse.statut == 401) reponse = api.envoyerFichier(chemin, fichier, jeton(api, forcer = true))
+                val utilise = jeton(api)
+                var reponse = api.envoyerFichier(chemin, fichier, utilise)
+                if (reponse.statut == 401) reponse = api.envoyerFichier(chemin, fichier, jeton(api, perime = utilise))
                 // Le serveur rend sa version : inutile de retélécharger l'image qu'on vient d'envoyer.
                 if (reponse.reussie) retenirVersion(chemin, reponse.objet().texte("imageVersion"))
                 reponse

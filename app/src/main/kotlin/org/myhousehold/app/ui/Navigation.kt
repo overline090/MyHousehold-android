@@ -156,6 +156,7 @@ fun AppMyHousehold() {
 }
 
 private const val ROUTE_CONNEXION = "connexion-serveur"
+private const val ROUTE_SCANNER_COMPTE = "connexion-serveur-scanner"
 
 @Composable
 private fun FoyerInstalle() {
@@ -513,6 +514,16 @@ private fun FoyerInstalle() {
                         EcranServeur(
                             modele = modele,
                             onConnecter = { navigation.navigate(ROUTE_CONNEXION) },
+                            onScannerMonCompte = { navigation.navigate(ROUTE_SCANNER_COMPTE) },
+                        )
+                    }
+
+                    composable(ROUTE_SCANNER_COMPTE) {
+                        ParcoursConnexion(
+                            onCommencerSeul = null,
+                            onTermine = { navigation.popBackStack() },
+                            onQuitter = { navigation.popBackStack() },
+                            scannerDAbord = true,
                         )
                     }
 

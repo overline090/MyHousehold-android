@@ -132,6 +132,7 @@ class ApiServeur(
         motDePasse: String,
         appareil: String,
         versionDeLApp: String? = null,
+        idDAppareil: String? = null,
     ): SessionServeur =
         session(
             envoyer(
@@ -139,11 +140,30 @@ class ApiServeur(
                 JSONObject()
                     .put("username", identifiant.trim().lowercase())
                     .put("password", motDePasse)
-                    .put("deviceName", appareil.take(80))
-                    // Le serveur montre dans « Mes appareils » quelle version tourne où.
-                    .apply { versionDeLApp?.let { put("appVersion", it.take(40)) } },
+                    .decrireLAppareil(appareil, versionDeLApp, idDAppareil),
             ),
         )
+
+    /** Le QR code de « Mon compte » : son jeton, à usage unique, ouvre le compte sans mot de passe. */
+    suspend fun seConnecterParQr(
+        jeton: String,
+        appareil: String,
+        versionDeLApp: String? = null,
+        idDAppareil: String? = null,
+    ): SessionServeur =
+        session(
+            envoyer(
+                "/api/v1/auth/qr/login",
+                JSONObject().put("token", jeton).decrireLAppareil(appareil, versionDeLApp, idDAppareil),
+            ),
+        )
+
+    /** Le serveur montre dans « Mes appareils » quel téléphone, en quelle version. */
+    private fun JSONObject.decrireLAppareil(appareil: String, version: String?, id: String?): JSONObject = apply {
+        put("deviceName", appareil.take(80))
+        version?.let { put("appVersion", it.take(20)) }
+        id?.let { put("deviceId", it) }
+    }
 
     /** Échanger le jeton de renouvellement contre un jeton d'accès (et un nouveau jeton de renouvellement). */
     suspend fun renouveler(jetonDeRenouvellement: String): Jetons {

@@ -70,6 +70,24 @@ serveur permettra de le partager.
 Il n'y a pas de serveur par défaut : l'utilisateur saisit l'URL de **son** instance,
 ou scanne le QR code affiché par l'assistant d'installation du serveur.
 
+**Les QR codes du serveur** portent son **nom de domaine** (sous-domaine compris) quand
+il en a un, et l'adresse de la maison en secours (`locale=`) : l'app essaie le nom,
+puis l'adresse de la maison s'il ne répond pas. Derrière un reverse proxy au certificat
+reconnu, l'empreinte du QR code (celle du certificat du serveur) ne correspond pas à
+celle du proxy : l'app se fie alors à l'autorité de certification pour ce nom.
+
+**Le QR code de « Mon compte »** (site du serveur › Mon compte › Mes appareils ›
+« Connecter mon téléphone ») porte en plus un jeton de 5 minutes, à usage unique :
+scanné — à la première ouverture comme depuis menu ☰ › Serveur › « Scanner le QR code
+de mon compte » —, il règle l'adresse du serveur et ouvre le compte **sans mot de
+passe**. Sur un téléphone déjà lié au même foyer, rien n'est mis de côté : l'adresse
+est corrigée, la session rouverte, et les gestes en attente partent.
+
+**La session tient.** Le jeton de renouvellement tourne à chaque échange : l'app n'en
+fait qu'un à la fois (la synchronisation et un écran qui lit en direct se croisaient,
+et le serveur y voyait un vol). Le téléphone envoie aussi un identifiant d'appareil,
+tiré une fois, pour que « Mes appareils » le reconnaisse.
+
 - Champ URL, avec `https://` prérempli.
 - Bouton « Vérifier » → appelle `GET /health` et affiche la version du serveur. On
   valide l'adresse avant de demander un mot de passe, sinon une faute de frappe
@@ -443,6 +461,9 @@ foyer qui désigne un mauvais élève crée des conflits au lieu d'en résoudre.
 - **Mises à jour** (variante hors magasin) : version installée, version disponible,
   notes de version, taille, puis *Télécharger* et *Installer*. Jamais d'installation
   automatique : installer une application est le geste de l'utilisateur.
+- **Serveur** : état de la synchronisation ; « Scanner le QR code de mon compte » pour
+  corriger l'adresse ou rouvrir la session sans mot de passe (et, si la session est
+  perdue, « Se reconnecter avec le mot de passe »).
 - **Connecter un serveur** : adresse ou QR code, puis un récapitulatif de ce qui
   sera envoyé et de ce qui restera local — on ne pousse pas des années d'historique
   familial sans le dire.

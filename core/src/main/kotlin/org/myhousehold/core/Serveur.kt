@@ -15,7 +15,13 @@ value class AdresseServeur(val url: String) {
 
 /**
  * Ce que porte le QR code du serveur :
- * `myhousehold://serveur?adresse=…&empreinte=…&code=…`.
+ * `myhousehold://serveur?adresse=…&empreinte=…&locale=…&code=…&connexion=…`.
+ *
+ * `adresse` est le nom de domaine du serveur quand il en a un (sous-domaine
+ * compris) ; `locale`, l'adresse du réseau de la maison, à essayer si le
+ * nom ne répond pas. Le QR code de la page « Mon compte » porte en plus
+ * `connexion` : un jeton à usage unique qui ouvre le compte sans mot de
+ * passe.
  *
  * Avec l'empreinte entière, l'app vérifie le serveur sans rien demander.
  * Le QR code d'une invitation, affiché par un membre sur son téléphone,
@@ -27,6 +33,8 @@ data class LienServeur(
     val empreinte: String,
     val code: String?,
     val invitation: String? = null,
+    val locale: AdresseServeur? = null,
+    val connexion: String? = null,
 )
 
 /** Le QR code d'une invitation : celui du serveur, et le code. */
@@ -90,6 +98,11 @@ fun lienServeurDepuisQr(texte: String): LienServeur? {
         empreinte,
         parametres["code"]?.takeIf { it.isNotBlank() },
         parametres["invitation"]?.let(::normaliserCodeDInvitation)?.takeIf { it.matches(CODE_D_INVITATION) },
+        locale = parametres["locale"]
+            ?.takeIf { it.startsWith("https://") }
+            ?.let(::adresseDepuisSaisie)
+            ?.takeIf { it != adresse },
+        connexion = parametres["connexion"]?.takeIf { it.matches(JETON_DE_CONNEXION) },
     )
 }
 
@@ -102,6 +115,9 @@ fun empreinteAffichee(empreinte: String): String =
     empreinte.take(24).uppercase().chunked(4).chunked(3).joinToString("\n") { it.joinToString(" ") }
 
 private val SHA256 = Regex("^[0-9a-f]{64}$")
+
+/** Le jeton du QR code de « Mon compte » : 256 bits en base64url. */
+private val JETON_DE_CONNEXION = Regex("^[A-Za-z0-9_-]{32,64}$")
 
 /** L'alphabet des codes du serveur : ni 0/O, ni 1/I/L. */
 private val CODE_D_INVITATION = Regex("^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6,16}$")

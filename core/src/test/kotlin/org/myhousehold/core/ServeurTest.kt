@@ -43,6 +43,42 @@ class ServeurTest {
     }
 
     @Test
+    fun `le QR code de Mon compte porte le domaine, l'adresse de secours et le jeton`() {
+        val empreinte = "a".repeat(64)
+        val jeton = "68-w2xHzRwh8UtURxgBETU6WgVeXBWMybzHh25DlzoE"
+        val lien = lienServeurDepuisQr(
+            "myhousehold://serveur?adresse=https%3A%2F%2Fmaison.dupont.fr&empreinte=$empreinte" +
+                "&locale=https%3A%2F%2F192.168.1.20%3A3443&connexion=$jeton",
+        )
+        assertEquals("https://maison.dupont.fr", lien?.adresse?.url)
+        assertEquals("maison.dupont.fr", lien?.adresse?.hote)
+        assertEquals("https://192.168.1.20:3443", lien?.locale?.url)
+        assertEquals(jeton, lien?.connexion)
+        assertNull(lien?.code)
+    }
+
+    @Test
+    fun `un sous-domaine sur un port à lui est gardé tel quel`() {
+        val lien = lienServeurDepuisQr(
+            "myhousehold://serveur?adresse=https%3A%2F%2Ffoyer.maison.dupont.fr%3A8443&empreinte=" + "b".repeat(64),
+        )
+        assertEquals("https://foyer.maison.dupont.fr:8443", lien?.adresse?.url)
+        assertNull(lien?.locale)
+        assertNull(lien?.connexion)
+    }
+
+    @Test
+    fun `un jeton de connexion ou une adresse de secours mal formés sont ignorés`() {
+        val lien = lienServeurDepuisQr(
+            "myhousehold://serveur?adresse=https%3A%2F%2Fmaison.dupont.fr&empreinte=" + "c".repeat(64) +
+                "&locale=http%3A%2F%2F192.168.1.20&connexion=court",
+        )
+        assertEquals("https://maison.dupont.fr", lien?.adresse?.url)
+        assertNull(lien?.locale)
+        assertNull(lien?.connexion)
+    }
+
+    @Test
     fun `un QR code étranger ou incomplet est ignoré`() {
         assertNull(lienServeurDepuisQr("https://example.com"))
         assertNull(lienServeurDepuisQr("myhousehold://serveur?adresse=https%3A%2F%2Fpi.local"))

@@ -44,6 +44,8 @@ data class EtatConnexion(
     val code: String? = null,
     /** Code d'invitation venu du QR code affiché par un membre du foyer. */
     val invitation: String? = null,
+    /** Jeton du QR code de « Mon compte » : le compte s'ouvre sans mot de passe. */
+    val connexion: String? = null,
     val suite: Suite? = null,
     val reprise: ResumeDeReprise? = null,
     /** Prénom et nom du profil local, repris pour le compte. */
@@ -76,6 +78,8 @@ class ModeleConnexion(application: Application) : AndroidViewModel(application) 
     /** Un serveur trouvé sur le Wi-Fi. */
     fun seConnecter(adresse: AdresseServeur) = joindre(adresse, empreinteAttendue = null, code = null, invitation = null)
 
+    private val appareil: String get() = listOf(Build.MANUFACTURER, Build.MODEL).joinToString(" ").trim()
+
     /** Une adresse tapée : faux si elle n'est pas lisible. */
     fun seConnecterA(saisie: String): Boolean {
         val adresse = adresseDepuisSaisie(saisie)
@@ -89,10 +93,22 @@ class ModeleConnexion(application: Application) : AndroidViewModel(application) 
         return true
     }
 
-    /** Le contenu d'un QR code : faux s'il n'est pas celui d'un serveur MyHousehold. */
+    /**
+     * Le contenu d'un QR code : faux s'il n'est pas celui d'un serveur
+     * MyHousehold. Le nom de domaine d'abord ; s'il ne répond pas (pas de
+     * réseau dehors, box qui ne renvoie pas vers la maison), l'adresse de
+     * la maison que le QR code porte en secours.
+     */
     fun qrCodeLu(texte: String): Boolean {
         val lien = lienServeurDepuisQr(texte) ?: return false
-        joindre(lien.adresse, empreinteAttendue = lien.empreinte, code = lien.code, invitation = lien.invitation)
+        joindre(
+            lien.adresse,
+            empreinteAttendue = lien.empreinte,
+            code = lien.code,
+            invitation = lien.invitation,
+            secours = lien.locale,
+            connexion = lien.connexion,
+        )
         return true
     }
 
@@ -134,8 +150,10 @@ class ModeleConnexion(application: Application) : AndroidViewModel(application) 
     }
 
     fun ouvrirUnCompte(identifiant: String, motDePasse: String) = avecLeServeur { api, sondage, _ ->
-        val appareil = listOf(Build.MANUFACTURER, Build.MODEL).joinToString(" ").trim()
-        lier(api.seConnecter(identifiant, motDePasse, appareil, org.myhousehold.app.BuildConfig.VERSION_NAME), sondage)
+        lier(
+            api.seConnecter(identifiant, motDePasse, appareil, org.myhousehold.app.BuildConfig.VERSION_NAME, liaison.idDAppareil),
+            sondage,
+        )
     }
 
     private suspend fun lier(session: SessionServeur, sondage: Sondage) {
@@ -162,14 +180,29 @@ class ModeleConnexion(application: Application) : AndroidViewModel(application) 
 
     // ── Joindre le serveur ─────────────────────────────────────────────
 
-    private fun joindre(adresse: AdresseServeur, empreinteAttendue: String?, code: String?, invitation: String?) {
-        _etat.value = EtatConnexion(enCours = true, code = code, invitation = invitation)
+    private fun joindre(
+        adresse: AdresseServeur,
+        empreinteAttendue: String?,
+        code: String?,
+        invitation: String?,
+        secours: AdresseServeur? = null,
+        connexion: String? = null,
+    ) {
+        _etat.value = EtatConnexion(enCours = true, code = code, invitation = invitation, connexion = connexion)
         viewModelScope.launch {
-            when (val resultat = client.sonder(adresse)) {
+            var resultat = client.sonder(adresse)
+            if (resultat is ResultatSondage.Injoignable && secours != null) {
+                resultat = client.sonder(secours)
+            }
+            when (resultat) {
                 is ResultatSondage.Trouve -> {
                     val sondage = resultat.sondage
                     when {
-                        empreinteAttendue != null && empreinteAttendue != sondage.empreinte ->
+                        // Derrière un reverse proxy, le certificat est celui du
+                        // proxy, pas celui dont le QR code porte l'empreinte :
+                        // une autorité reconnue garantit alors le nom.
+                        empreinteAttendue != null && empreinteAttendue != sondage.empreinte &&
+                            !sondage.reconnuParLeSysteme ->
                             _etat.value = EtatConnexion(
                                 erreur = "Ce serveur ne correspond pas au QR code. Ne vous y connectez " +
                                     "pas : quelqu’un pourrait se faire passer pour votre serveur.",
@@ -185,8 +218,9 @@ class ModeleConnexion(application: Application) : AndroidViewModel(application) 
                     erreur = "Un serveur répond à cette adresse, mais ce n’est pas un serveur MyHousehold.",
                 )
                 is ResultatSondage.Injoignable -> _etat.value = EtatConnexion(
-                    erreur = "Impossible de joindre ${adresse.url}. Le téléphone est-il sur le même " +
-                        "réseau que le serveur ?",
+                    erreur = "Impossible de joindre ${adresse.url}" +
+                        (secours?.let { " ni ${it.url}" } ?: "") +
+                        ". Le téléphone est-il connecté à Internet, ou au même réseau que le serveur ?",
                 )
             }
         }
@@ -198,8 +232,21 @@ class ModeleConnexion(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             val moi = depot.monCompte()
             val code = _etat.value.code
+            val connexion = _etat.value.connexion
             try {
                 val api = sondage.api()
+                if (connexion != null) {
+                    // Le QR code de « Mon compte » : l'adresse est réglée, le compte s'ouvre.
+                    return@launch lier(
+                        api.seConnecterParQr(
+                            connexion,
+                            appareil,
+                            org.myhousehold.app.BuildConfig.VERSION_NAME,
+                            liaison.idDAppareil,
+                        ),
+                        sondage,
+                    )
+                }
                 val suite: Suite? = if (code != null) {
                     when (api.usageDuCode(code)) {
                         null -> return@launch echec(

@@ -34,6 +34,7 @@ import org.myhousehold.app.ui.reglages.ModeleReglages
 fun EcranServeur(
     modele: ModeleReglages,
     onConnecter: () -> Unit,
+    onScannerMonCompte: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val etat by modele.etat.collectAsStateWithLifecycle()
@@ -112,8 +113,11 @@ fun EcranServeur(
                             )
                         }
                         if (etatSynchro.sessionPerdue) {
-                            Button(onClick = onConnecter, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                                Text("Se reconnecter")
+                            Button(onClick = onScannerMonCompte, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                                Text("Scanner le QR code de mon compte")
+                            }
+                            OutlinedButton(onClick = onConnecter, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                                Text("Se reconnecter avec le mot de passe")
                             }
                         } else {
                             OutlinedButton(
@@ -123,6 +127,26 @@ fun EcranServeur(
                             ) {
                                 Text("Synchroniser maintenant")
                             }
+                        }
+                    }
+                }
+            }
+            if (etat.foyer?.local == false && !etatSynchro.sessionPerdue) {
+                item {
+                    CarteFoyer {
+                        Text("Adresse ou compte à changer", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Sur le site du serveur, Mon compte › Mes appareils › « Connecter mon téléphone » " +
+                                "affiche un QR code. Scanné ici, il règle l’adresse du serveur — son nom de " +
+                                "domaine s’il en a un — et rouvre votre compte, sans mot de passe.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        OutlinedButton(
+                            onClick = onScannerMonCompte,
+                            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                        ) {
+                            Text("Scanner le QR code de mon compte")
                         }
                     }
                 }

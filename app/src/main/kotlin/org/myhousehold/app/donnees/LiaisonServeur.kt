@@ -66,6 +66,15 @@ class LiaisonServeur(
             stockage.edit().putString(CLE_RENOUVELLEMENT, valeur).commit()
         }
 
+    /**
+     * L'identifiant de ce téléphone pour le serveur, tiré une fois : il le
+     * reconnaît dans « Mes appareils », d'une connexion à l'autre.
+     */
+    val idDAppareil: String
+        get() = stockage.getString(CLE_APPAREIL, null) ?: java.util.UUID.randomUUID().toString().also {
+            stockage.edit().putString(CLE_APPAREIL, it).apply()
+        }
+
     /** Le jeton d'accès de la session ouverte à l'instant : la première synchronisation s'en sert. */
     @Volatile
     var jetonDAccesInitial: String? = null
@@ -275,6 +284,7 @@ class LiaisonServeur(
         const val CLE_RECONNU = "reconnu"
         const val CLE_IDENTIFIANT = "identifiant"
         const val CLE_RENOUVELLEMENT = "renouvellement"
+        const val CLE_APPAREIL = "appareil"
         const val CLE_REPRISE = "reprise"
 
         fun droitDuServeur(droit: String): Droit? = when (droit) {

@@ -34,10 +34,16 @@ fun ParcoursConnexion(
     onCommencerSeul: ((ProfilDeDepart) -> Unit)?,
     onTermine: () -> Unit,
     onQuitter: (() -> Unit)? = null,
+    /** Ouvrir directement le scanner : le QR code de « Mon compte », depuis l'écran Serveur. */
+    scannerDAbord: Boolean = false,
 ) {
     val navigation = rememberNavController()
     val modele: ModeleConnexion = viewModel()
     val etat by modele.etat.collectAsStateWithLifecycle()
+
+    LaunchedEffect(Unit) {
+        if (scannerDAbord) navigation.navigate(SCANNER)
+    }
 
     LaunchedEffect(etat.aVerifier) {
         if (etat.aVerifier != null) navigation.navigate(VERIFIER) { launchSingleTop = true }
@@ -83,7 +89,9 @@ fun ParcoursConnexion(
                     }
                 },
                 onSaisirAdresse = { navigation.navigate(ADRESSE) { popUpTo(DEPART) } },
-                onRetour = { navigation.popBackStack() },
+                onRetour = {
+                    if (scannerDAbord && onQuitter != null) onQuitter() else navigation.popBackStack()
+                },
             )
         }
         composable(ADRESSE) {
