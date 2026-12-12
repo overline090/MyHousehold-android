@@ -12,6 +12,9 @@ import org.myhousehold.core.SorteDeTache
 /** Thème de l'app. Automatique suit le réglage du téléphone : c'est le défaut. */
 enum class Apparence { AUTOMATIQUE, CLAIR, SOMBRE }
 
+/** Les types de tâche qui ont des rappels ; les tâches de fond n'ont pas d'échéance à rappeler. */
+val TYPES_RAPPELES = listOf(SorteDeTache.RECURRENTE, SorteDeTache.PONCTUELLE, SorteDeTache.LONGUE)
+
 /**
  * Les préférences de ce téléphone, qui ne concernent pas le foyer.
  *
@@ -152,9 +155,6 @@ class PreferencesApp(contexte: Context) {
         const val CLE_RAPPELS = "rappels"
         const val CLE_HEURE_SANS_HEURE = "rappels_heure_sans_heure"
         const val CLE_MODE_RAPPEL = "rappels_mode_"
-
-        /** Les tâches de fond n'ont pas d'échéance à rappeler. */
-        val TYPES_RAPPELES = listOf(SorteDeTache.RECURRENTE, SorteDeTache.PONCTUELLE, SorteDeTache.LONGUE)
         const val CLE_RAPPELS_TRAITES = "rappels_traites_jusqua"
         const val CLE_JOURS_A_VENIR = "accueil_jours_a_venir"
         const val CLE_RECURRENTES_ACCUEIL = "accueil_recurrentes"

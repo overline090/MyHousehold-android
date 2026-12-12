@@ -74,7 +74,7 @@ import org.myhousehold.app.ui.commun.ChampHeure
 import org.myhousehold.app.ui.commun.TitreDeSection
 import org.myhousehold.app.ui.commun.enClair
 import org.myhousehold.app.ui.commun.enClairCourt
-import org.myhousehold.app.donnees.PreferencesApp
+import org.myhousehold.app.donnees.TYPES_RAPPELES
 import org.myhousehold.app.ui.theme.ChoixSegmente
 import org.myhousehold.core.ModeDeRappel
 import org.myhousehold.core.Rappel
@@ -210,7 +210,7 @@ fun EcranRappels(onFerme: () -> Unit, modifier: Modifier = Modifier) {
             // Chaque type de tâche choisit sa façon de prévenir : la vaisselle
             // de tous les jours n'a pas à dire « demain », « après-demain »…
             TitreDeSection("Par type de tâche")
-            PreferencesApp.TYPES_RAPPELES.forEach { sorte ->
+            TYPES_RAPPELES.forEach { sorte ->
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         when (sorte) {
