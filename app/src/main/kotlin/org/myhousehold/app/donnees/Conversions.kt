@@ -174,6 +174,8 @@ fun RendezVousEntite.versDomaine(): RendezVous = RendezVous(
     visibilite = runCatching { Visibilite.valueOf(visibilite) }.getOrDefault(Visibilite.FOYER),
     importe = importe,
     origine = origine,
+    uidOrigine = uidOrigine,
+    lienOrigine = lienOrigine,
 )
 
 fun RendezVous.versEntite(modifieLe: Long): RendezVousEntite = RendezVousEntite(
@@ -188,6 +190,8 @@ fun RendezVous.versEntite(modifieLe: Long): RendezVousEntite = RendezVousEntite(
     importe = importe,
     origine = origine,
     modifieLe = modifieLe,
+    uidOrigine = uidOrigine,
+    lienOrigine = lienOrigine,
 )
 
 /** Les répétitions que l'app sait écrire, pour le formulaire. */

@@ -30,7 +30,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         SantePeseeEntite::class,
         SanteRappelEntite::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = true,
 )
 @TypeConverters(Convertisseurs::class)
@@ -130,6 +130,14 @@ abstract class BaseLocale : RoomDatabase() {
             }
         }
 
+        /** v0.18 : ouvrir un rendez-vous importé dans son agenda d'origine. */
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `rendez_vous` ADD COLUMN `uidOrigine` TEXT")
+                db.execSQL("ALTER TABLE `rendez_vous` ADD COLUMN `lienOrigine` TEXT")
+            }
+        }
+
         @Volatile
         private var instance: BaseLocale? = null
 
@@ -145,7 +153,7 @@ abstract class BaseLocale : RoomDatabase() {
                     // foyer utilisé seul n'existent nulle part ailleurs.
                     // Une migration manquante doit casser au
                     // développement, pas effacer chez l'utilisateur.
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
                     .build()
                     .also { instance = it }
             }

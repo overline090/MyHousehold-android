@@ -149,6 +149,8 @@ data class RendezVousEntite(
     val importe: Boolean = false,
     val origine: String? = null,
     val modifieLe: Long = 0,
+    val uidOrigine: String? = null,
+    val lienOrigine: String? = null,
 )
 
 /**

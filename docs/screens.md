@@ -330,8 +330,14 @@ Chaque entrée porte un code visuel distinguant son type : rendez-vous, tâche,
 échéance d'une tâche de fond. Les événements importés d'un agenda personnel portent
 la couleur de leur propriétaire et une icône d'origine.
 
-Un événement importé n'est pas modifiable. Il s'ouvre sur une **fiche en lecture
-seule** : quand, durée, répétition en clair (« Chaque semaine (lundi, jeudi) »),
+Un événement importé n'est pas modifiable. Un appui l'**ouvre dans son agenda
+d'origine**, en grand : dans l'app d'agenda du téléphone si un compte synchronisé
+(Google, DAVx⁵…) y a le même événement, retrouvé par son UID iCalendar ; sinon par
+sa page chez le fournisseur (Google Agenda la prend en main s'il est installé),
+donnée au seul propriétaire du compte. Faute de l'un et de l'autre, ou sur un appui
+long, il s'ouvre sur une **fiche en lecture seule**, qui porte aussi « Ouvrir dans
+… ». Il en va de même depuis les rendez-vous de la semaine, sur l'accueil. La fiche
+montre : quand, durée, répétition en clair (« Chaque semaine (lundi, jeudi) »),
 lieu, participants et leur réponse, description en texte — jamais de HTML injecté,
 les liens http(s) sont cliquables — et l'agenda d'origine (fournisseur, nom, à qui
 il est ; l'adresse du compte seulement pour son propriétaire ; dernière
@@ -450,14 +456,16 @@ foyer qui désigne un mauvais élève crée des conflits au lieu d'en résoudre.
   à ce téléphone, rien ne part au serveur. Coupés par défaut. Autant de rappels qu'on
   veut, chacun « tant avant » l'échéance (1 minute à 30 jours : 4 jours avant, puis
   2 h avant…). Ils visent mes tâches et celles ouvertes à tous, tant qu'elles ne sont
-  pas faites. Une tâche sans heure se compte depuis une heure réglable (9 h par
+  pas faites. Les tâches récurrentes ne préviennent pas en avance : un seul rappel,
+  à leur heure. Une tâche sans heure se compte depuis une heure réglable (9 h par
   défaut). La notification ouvre la tâche ; son bouton « C'est fait » la coche sans
   ouvrir l'app. Une tâche faite ailleurs retire sa notification.
 - **Tâches à venir sur l'accueil** : Non, 3, 7, 14 ou 30 jours (maquette
   `37-accueil-a-venir.html`).
-- **Tâches récurrentes sur l'accueil** : activé par défaut, propre au téléphone.
-  Masquées, elles restent dans Tâches, leurs rappels sonnent toujours, et l'accueil
-  dit « N tâches récurrentes aujourd'hui, masquées · Voir dans Tâches ».
+- **Tâches récurrentes en retard et à venir** : activé par défaut, propre au
+  téléphone. Celles du jour sont toujours sur l'accueil, faites, passées ou encore
+  possibles. Masquées, celles des autres jours quittent « En retard » et « À venir »,
+  et restent dans Tâches.
 - **Ranger les tâches par groupe** : désactivé par défaut, propre au téléphone.
   L'accueil et l'agenda rangent alors leurs tâches par groupe.
 - Synchronisation : état, dernière synchro, nombre de mutations en attente,

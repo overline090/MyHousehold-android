@@ -4,16 +4,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -25,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
@@ -46,6 +50,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.datetime.Instant
 import org.json.JSONObject
+import org.myhousehold.app.agenda.ouvrirALOrigine
+import org.myhousehold.app.agenda.peutOuvrirALOrigine
 import org.myhousehold.app.donnees.DepotFoyer
 import org.myhousehold.app.donnees.Synchronisation
 import org.myhousehold.app.ui.commun.CarteFoyer
@@ -131,7 +137,17 @@ class ModeleRendezVousImporte(
                 synchroniseLe = c.texteOuNul("lastSyncAt")?.let { runCatching { Instant.parse(it) }.getOrNull() },
             )
         }
+        // Le serveur peut savoir d'où il vient avant la prochaine synchronisation.
+        val calendrier = r.optJSONObject("calendar")
+        val local = _etat.value.local?.let { l ->
+            l.copy(
+                uidOrigine = calendrier?.texteOuNul("eventUid") ?: l.uidOrigine,
+                lienOrigine = calendrier?.texteOuNul("eventUrl")
+                    ?.takeIf { it.startsWith("https://") || it.startsWith("http://") } ?: l.lienOrigine,
+            )
+        }
         return _etat.value.copy(
+            local = local,
             description = r.texteOuNul("description")?.let(RendezVousImporte::texteSeul)?.ifBlank { null },
             rrule = r.texteOuNul("rrule"),
             participants = participants,
@@ -225,6 +241,13 @@ fun EcranRendezVousImporte(modele: ModeleRendezVousImporte, onFerme: () -> Unit,
                         Text("Importé d’un agenda externe", style = MaterialTheme.typography.titleSmall)
                     }
                     Discret("Lecture seule : pour le changer, modifiez-le dans cet agenda.")
+                }
+            }
+            if (peutOuvrirALOrigine(r)) {
+                val contexte = LocalContext.current
+                Button(onClick = { ouvrirALOrigine(contexte, r) }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text("  Ouvrir dans " + (etat.agenda?.fournisseur ?: "son agenda"))
                 }
             }
             etat.erreur?.let { Discret(it) }

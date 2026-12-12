@@ -292,6 +292,8 @@ private fun FoyerInstalle() {
                             onMiseAJour = { navigation.navigate(ROUTE_MISE_A_JOUR) },
                             onOuvrirSante = { aller(EntreeDuVolet.SANTE.route) },
                             onVoirTaches = { aller(Destination.TACHES.route) },
+                            onOuvrirRendezVous = { id -> navigation.navigate("$ROUTE_RENDEZ_VOUS?id=$id") },
+                            onOuvrirImporte = { id -> navigation.navigate("$ROUTE_RENDEZ_VOUS_IMPORTE/${Uri.encode(id)}") },
                             onPlusDOptions = { type, titre, jour ->
                                 val texte = Uri.encode(titre)
                                 navigation.navigate(

@@ -2,7 +2,9 @@ package org.myhousehold.app.ui.agenda
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -47,6 +50,7 @@ import org.myhousehold.app.ui.commun.EnTete
 import org.myhousehold.app.ui.commun.couleurDe
 import org.myhousehold.app.ui.commun.enClair
 import org.myhousehold.app.ui.commun.heureEnClair
+import org.myhousehold.app.agenda.ouvrirALOrigine
 import org.myhousehold.core.EtatOccurrence
 
 private val MOIS = listOf(
@@ -60,6 +64,7 @@ private val LETTRES = listOf("L", "M", "M", "J", "V", "S", "D")
  * Le mois, puis le jour choisi. Une vue hebdomadaire serait utile, mais
  * l'accueil donne déjà la semaine : elle peut attendre.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun EcranAgenda(
     modele: ModeleAgenda,
@@ -70,6 +75,7 @@ fun EcranAgenda(
 ) {
     val etat by modele.etat.collectAsStateWithLifecycle()
     val aujourdHui = Clock.System.todayIn(TimeZone.currentSystemDefault())
+    val contexte = LocalContext.current
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -182,16 +188,25 @@ fun EcranAgenda(
                             }
                         }
 
-                        // Un rendez-vous venu d'un agenda externe s'ouvre en
-                        // lecture seule : il se modifie dans son agenda.
+                        // Un rendez-vous venu d'un agenda externe s'ouvre dans
+                        // son agenda d'origine ; un appui long, ou faute
+                        // d'origine joignable, montre sa fiche ici.
                         is EntreeAgenda.Rendez -> CarteFoyer(
-                            modifier = Modifier.clickable {
-                                if (entree.rendezVous.importe) {
-                                    onOuvrirImporte(entree.rendezVous.id)
+                            modifier = Modifier.combinedClickable(
+                                onClick = {
+                                    val rv = entree.rendezVous
+                                    when {
+                                        !rv.importe -> onOuvrirRendezVous(rv.id)
+                                        !ouvrirALOrigine(contexte, rv) -> onOuvrirImporte(rv.id)
+                                    }
+                                },
+                                onLongClick = if (entree.rendezVous.importe) {
+                                    { onOuvrirImporte(entree.rendezVous.id) }
                                 } else {
-                                    onOuvrirRendezVous(entree.rendezVous.id)
-                                }
-                            },
+                                    null
+                                },
+                                onLongClickLabel = if (entree.rendezVous.importe) "Voir le détail" else null,
+                            ),
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(

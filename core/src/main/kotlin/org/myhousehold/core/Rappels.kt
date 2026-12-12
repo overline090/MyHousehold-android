@@ -53,11 +53,17 @@ data class CibleDeRappel(
     val titre: String,
     val jour: LocalDate,
     val heure: LocalTime?,
+    /**
+     * Une tâche récurrente ne prévient pas en avance : la vaisselle de
+     * demain n'a rien à dire aujourd'hui. Elle sonne une fois, à son heure.
+     */
+    val sansAvance: Boolean = false,
 )
 
 data class RappelPrevu(
     val cible: CibleDeRappel,
-    val rappel: Rappel,
+    /** Le réglage qui l'a produit ; null pour le rappel « à l'heure » d'une tâche récurrente. */
+    val rappel: Rappel?,
     /** Le moment où la notification part. */
     val quand: Instant,
     /** Le moment depuis lequel le rappel se compte. */
@@ -76,6 +82,8 @@ fun referenceDuRappel(jour: LocalDate, heure: LocalTime?, heureSansHeure: LocalT
 /**
  * Tous les rappels qui partent après [apres], du plus proche au plus
  * lointain. Deux échéances au même instant gardent un ordre stable.
+ * Une cible [CibleDeRappel.sansAvance] n'en a qu'un, à son heure, dès
+ * qu'au moins un rappel est réglé.
  */
 fun rappelsPrevus(
     cibles: List<CibleDeRappel>,
@@ -85,7 +93,11 @@ fun rappelsPrevus(
     apres: Instant,
 ): List<RappelPrevu> = cibles.flatMap { cible ->
     val reference = referenceDuRappel(cible.jour, cible.heure, heureSansHeure, zone)
-    rappels.map { rappel ->
-        RappelPrevu(cible, rappel, reference.minus(rappel.minutesAvant, DateTimeUnit.MINUTE), reference)
+    when {
+        rappels.isEmpty() -> emptyList()
+        cible.sansAvance -> listOf(RappelPrevu(cible, null, reference, reference))
+        else -> rappels.map { rappel ->
+            RappelPrevu(cible, rappel, reference.minus(rappel.minutesAvant, DateTimeUnit.MINUTE), reference)
+        }
     }
 }.filter { it.quand > apres }.sortedWith(compareBy({ it.quand }, { it.cible.occurrenceId }))

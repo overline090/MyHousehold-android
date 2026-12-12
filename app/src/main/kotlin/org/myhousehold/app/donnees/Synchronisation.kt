@@ -374,6 +374,22 @@ class Synchronisation(
         return r
     }
 
+    /**
+     * Une liste paginée, suivie jusqu'au bout (`nextCursor`). Une page
+     * pleine coupait la fin : les échéances les plus tardives — celles du
+     * jour en tête — manquaient, et la synchronisation les effaçait.
+     */
+    private suspend fun toutesLesPages(api: ApiServeur, chemin: String): List<JSONObject> {
+        val tout = mutableListOf<JSONObject>()
+        var curseur: String? = null
+        repeat(50) {
+            val page = lire(api, if (curseur == null) chemin else "$chemin&cursor=$curseur").objet()
+            tout += (page.optJSONArray("data") ?: JSONArray()).objets()
+            curseur = page.texte("nextCursor") ?: return tout
+        }
+        return tout
+    }
+
     private suspend fun recevoir(api: ApiServeur) {
         val foyerJson = lire(api, "/household").objet()
         val fuseau = runCatching { TimeZone.of(foyerJson.optString("timezone", "Europe/Paris")) }
@@ -387,7 +403,7 @@ class Synchronisation(
         val finFenetre = aujourdHui.plus(DatePeriod(days = JOURS_A_VENIR))
         while (debut <= finFenetre) {
             val fin = minOf(debut.plus(DatePeriod(days = TRANCHE_JOURS - 1)), finFenetre)
-            occurrences += (lire(api, "/occurrences?from=$debut&to=$fin&limit=500").objet().optJSONArray("data") ?: JSONArray()).objets()
+            occurrences += toutesLesPages(api, "/occurrences?from=$debut&to=$fin&limit=500")
             debut = fin.plus(DatePeriod(days = 1))
         }
         val du = Instant.parse("${aujourdHui.minus(DatePeriod(days = 31))}T00:00:00Z")
@@ -666,6 +682,9 @@ class Synchronisation(
             importe = serie || r.optString("source") != "LOCAL",
             origine = if (serie) "Série du foyer" else r.texte("source")?.takeIf { it != "LOCAL" },
             modifieLe = maintenant,
+            uidOrigine = r.optJSONObject("origin")?.texte("eventUid"),
+            lienOrigine = r.optJSONObject("origin")?.texte("eventUrl")
+                ?.takeIf { it.startsWith("https://") || it.startsWith("http://") },
         )
     }
 

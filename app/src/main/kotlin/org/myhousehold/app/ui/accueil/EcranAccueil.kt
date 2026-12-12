@@ -63,6 +63,7 @@ import org.myhousehold.app.ui.commun.joursEnClair
 import org.myhousehold.app.ui.commun.enClairJourMois
 import org.myhousehold.app.ui.taches.Ton
 import org.myhousehold.app.ui.taches.etatEnMots
+import org.myhousehold.app.agenda.ouvrirALOrigine
 import org.myhousehold.core.RendezVous
 
 /**
@@ -83,6 +84,8 @@ fun EcranAccueil(
     modifier: Modifier = Modifier,
     onOuvrirSante: () -> Unit = {},
     onVoirTaches: () -> Unit = {},
+    onOuvrirRendezVous: (id: String) -> Unit = {},
+    onOuvrirImporte: (id: String) -> Unit = {},
 ) {
     val etat by modele.etat.collectAsStateWithLifecycle()
     var ajoutOuvert by rememberSaveable { mutableStateOf(false) }
@@ -176,24 +179,6 @@ fun EcranAccueil(
                         onOuvrir = { onOuvrirTache(ligne.tache.id) },
                     )
                 }
-                if (etat.recurrentesMasquees > 0) {
-                    item(key = "masquees") {
-                        Row(
-                            modifier = Modifier.padding(start = 10.dp, top = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            val n = etat.recurrentesMasquees
-                            Text(
-                                if (n == 1) "1 tâche récurrente aujourd’hui, masquée." else "$n tâches récurrentes aujourd’hui, masquées.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.weight(1f, fill = false),
-                            )
-                            TextButton(onClick = onVoirTaches) { Text("Voir dans Tâches") }
-                        }
-                    }
-                }
-
                 // Ce qui arrive après aujourd'hui, jusqu'à l'horizon réglé : on
                 // peut cocher d'avance.
                 if (etat.aVenir.isNotEmpty()) {
@@ -222,7 +207,14 @@ fun EcranAccueil(
                 if (etat.rendezVousDeLaSemaine.isNotEmpty()) {
                     item { TitreDeSection("Rendez-vous de la semaine", Modifier.padding(top = 16.dp, bottom = 6.dp)) }
                     items(etat.rendezVousDeLaSemaine, key = { it.id }) { rendezVous ->
-                        LigneRendezVous(rendezVous)
+                        val contexte = LocalContext.current
+                        LigneRendezVous(rendezVous) {
+                            // Importé : il s'ouvre dans son agenda d'origine, sinon en fiche.
+                            when {
+                                !rendezVous.importe -> onOuvrirRendezVous(rendezVous.id)
+                                !ouvrirALOrigine(contexte, rendezVous) -> onOuvrirImporte(rendezVous.id)
+                            }
+                        }
                     }
                     item {
                         TextButton(onClick = onVoirAgenda) { Text("Voir tout l’agenda") }
@@ -398,9 +390,9 @@ private fun CarteEnCours(ligne: TacheAffichee, onAvancer: () -> Unit, onOuvrir: 
 }
 
 @Composable
-private fun LigneRendezVous(rendezVous: RendezVous) {
+private fun LigneRendezVous(rendezVous: RendezVous, onClick: () -> Unit) {
     val trait = nuancier().accent
-    Rang {
+    Rang(onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.width(76.dp)) {
                 Text(

@@ -109,7 +109,7 @@ fun EcranRappels(onFerme: () -> Unit, modifier: Modifier = Modifier) {
     val prochain by produceState<String?>(null, actifs, rappels, heureSansHeure) {
         value = contexte.conteneur.rappels.prochain()?.let { p ->
             val quand = p.quand.toLocalDateTime(TimeZone.currentSystemDefault())
-            "« ${p.cible.titre} » : ${quand.date.enClairCourt()} à ${quand.time.enClair()}, ${p.rappel.enClair()}."
+            "« ${p.cible.titre} » : ${quand.date.enClairCourt()} à ${quand.time.enClair()}, ${p.rappel?.enClair() ?: "à son heure"}."
         }
     }
 
@@ -201,6 +201,11 @@ fun EcranRappels(onFerme: () -> Unit, modifier: Modifier = Modifier) {
             OutlinedButton(onClick = { ajoutOuvert = true }, modifier = Modifier.fillMaxWidth()) {
                 Text("+ Ajouter un rappel")
             }
+            Text(
+                "Les tâches récurrentes ne préviennent pas en avance : un seul rappel, à leur heure.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
 
             TitreDeSection("Tâches sans heure")
             ChampHeure(

@@ -48,15 +48,12 @@ data class EtatAccueil(
     val aSurveiller: List<TacheAffichee> = emptyList(),
     /** Les tâches longues commencées et pas terminées : la plus pressée d'abord. */
     val enCours: List<TacheAffichee> = emptyList(),
-    /** Mes tâches récurrentes du jour, quand le réglage les ôte de l'accueil. */
-    val recurrentesMasquees: Int = 0,
     /** Réglage : chaque section rangée par groupe. */
     val parGroupe: Boolean = false,
 ) {
     val toutEstFait: Boolean
         get() = enRetard.isEmpty() && tachesDeFondEnRetard.isEmpty() && enCours.isEmpty() &&
-            recurrentesMasquees == 0 &&
-            mesTachesDuJour.none { it.occurrence.etat == EtatOccurrence.A_FAIRE }
+            mesTachesDuJour.none { it.occurrence.etat == EtatOccurrence.A_FAIRE || it.occurrence.etat == EtatOccurrence.MANQUEE }
 }
 
 class ModeleAccueil(private val depot: DepotFoyer, preferences: PreferencesApp) : ViewModel() {
@@ -76,17 +73,17 @@ class ModeleAccueil(private val depot: DepotFoyer, preferences: PreferencesApp) 
         ),
         combine(preferences.joursAVenir, preferences.recurrentesAccueil, preferences.tachesParGroupe, ::Triple),
     ) { toutes, taches, moi, rendezVous, (joursAVenir, avecRecurrentes, parGroupe) ->
-        // Masquées, les récurrentes quittent l'accueil, en retard compris.
-        // Elles restent dans Tâches, et leurs rappels sonnent toujours.
+        // Les récurrentes du jour sont toujours là, quoi qu'il arrive : à
+        // faire, faites, passées ou manquées. Le réglage ne leur ôte que
+        // « En retard » et « À venir ».
         val recurrente = { o: OccurrenceAffichee -> o.tache.sorte == SorteDeTache.RECURRENTE }
         val occurrences = if (avecRecurrentes) toutes else toutes.filterNot(recurrente)
-        val pourMoi = { o: OccurrenceAffichee -> o.occurrence.assigneId == null || o.occurrence.assigneId == moi?.id }
         val enRetard = occurrences.filter {
             it.occurrence.etat == EtatOccurrence.A_FAIRE &&
                 it.occurrence.jour != null && it.occurrence.jour!! < aujourdHui
         }
 
-        val duJour = occurrences.filter { it.occurrence.jour == aujourdHui }
+        val duJour = toutes.filter { it.occurrence.jour == aujourdHui }
         val horizon = aujourdHui.plus(DatePeriod(days = joursAVenir))
         val aVenir = occurrences.filter { ligne ->
             val jour = ligne.occurrence.jour
@@ -122,14 +119,6 @@ class ModeleAccueil(private val depot: DepotFoyer, preferences: PreferencesApp) 
             aSurveiller = deFond.filter { it.etatDeFond?.etat == EtatDeFond.BIENTOT },
             enCours = enCours,
             parGroupe = parGroupe,
-            recurrentesMasquees = if (avecRecurrentes) {
-                0
-            } else {
-                toutes.count {
-                    recurrente(it) && it.occurrence.jour == aujourdHui && pourMoi(it) &&
-                        it.occurrence.etat != EtatOccurrence.PASSEE
-                }
-            },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EtatAccueil())
 

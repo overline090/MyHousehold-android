@@ -139,7 +139,10 @@ class Rappels(
             val jour = occurrence.jour ?: return@mapNotNull null
             if (occurrence.etat != EtatOccurrence.A_FAIRE || tache.sorte == SorteDeTache.DE_FOND) return@mapNotNull null
             if (occurrence.assigneId != null && occurrence.assigneId != moi) return@mapNotNull null
-            CibleDeRappel(occurrence.id, tache.id, tache.titre, jour, tache.heure)
+            CibleDeRappel(
+                occurrence.id, tache.id, tache.titre, jour, tache.heure,
+                sansAvance = tache.sorte == SorteDeTache.RECURRENTE,
+            )
         }
     }
 

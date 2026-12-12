@@ -154,6 +154,12 @@ fun OccurrenceAffichee.enClair(enRetard: Boolean, avecLeJour: Boolean = false): 
 
         occurrence.etat == EtatOccurrence.PASSEE -> morceaux += "passée"
 
+        // L'heure est passée, mais c'est encore aujourd'hui : elle se fait toujours.
+        occurrence.etat == EtatOccurrence.MANQUEE && !enRetard -> {
+            morceaux += tache.heure?.let { "prévue à ${it.enClair()}" } ?: "dans la journée"
+            morceaux += "encore possible"
+        }
+
         enRetard -> {
             val jour = occurrence.jour
             if (jour != null) {

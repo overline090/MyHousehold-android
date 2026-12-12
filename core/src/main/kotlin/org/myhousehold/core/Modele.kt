@@ -184,6 +184,10 @@ data class RendezVous(
     /** Venu d'un agenda externe : en lecture seule, et on le dit. */
     val importe: Boolean = false,
     val origine: String? = null,
+    /** UID iCalendar de l'événement importé : de quoi le retrouver dans un agenda du téléphone. */
+    val uidOrigine: String? = null,
+    /** Sa page chez le fournisseur (Google…), donnée au seul propriétaire du compte. */
+    val lienOrigine: String? = null,
 )
 
 /** Le foyer servi par cette app : local tant qu'aucun serveur n'est lié. */

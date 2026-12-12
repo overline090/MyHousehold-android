@@ -122,9 +122,9 @@ fun EcranReglages(
                 CarteFoyer(modifier = Modifier.clickable { preferences.choisirRecurrentesAccueil(!recurrentesAccueil) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Tâches récurrentes sur l’accueil", style = MaterialTheme.typography.bodyLarge)
+                            Text("Tâches récurrentes en retard et à venir", style = MaterialTheme.typography.bodyLarge)
                             Text(
-                                "Poubelles, lave-vaisselle… Masquées, elles restent dans Tâches et leurs rappels sonnent toujours.",
+                                "Celles du jour sont toujours sur l’accueil. Masquées, celles des autres jours quittent « En retard » et « À venir », et restent dans Tâches.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
