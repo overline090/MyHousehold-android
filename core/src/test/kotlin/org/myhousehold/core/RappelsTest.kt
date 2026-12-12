@@ -92,4 +92,26 @@ class RappelsTest {
         // 48 h exactes avant : 20 h le 24, heure d'été, soit 19 h + 1 h de décalage.
         assertEquals(a(2026, 10, 24, 20), prevus.single().quand)
     }
+
+    @Test
+    fun `une tache recurrente ne previent pas en avance, elle sonne a son heure`() {
+        val poubelles = cible("poubelles", LocalDate(2026, 11, 5), LocalTime(19, 0)).copy(sansAvance = true)
+        val vaisselle = cible("vaisselle", LocalDate(2026, 11, 5), null).copy(sansAvance = true)
+        val prevus = rappelsPrevus(
+            listOf(poubelles, vaisselle),
+            listOf(Rappel(4 * 1440), Rappel(120)),
+            neufHeures, zone, apres = a(2026, 11, 1, 0),
+        )
+        assertEquals(listOf(a(2026, 11, 5, 9), a(2026, 11, 5, 19)), prevus.map { it.quand })
+        assertEquals(listOf<Rappel?>(null, null), prevus.map { it.rappel })
+    }
+
+    @Test
+    fun `sans aucun rappel regle, une recurrente ne sonne pas`() {
+        val prevus = rappelsPrevus(
+            listOf(cible("poubelles", LocalDate(2026, 11, 5), LocalTime(19, 0)).copy(sansAvance = true)),
+            emptyList(), neufHeures, zone, apres = a(2026, 11, 1, 0),
+        )
+        assertEquals(emptyList(), prevus)
+    }
 }
