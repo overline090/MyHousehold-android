@@ -37,6 +37,7 @@ import org.myhousehold.app.ui.commun.enClair
 import org.myhousehold.app.ui.commun.enClairCourt
 import org.myhousehold.core.CibleDeRappel
 import org.myhousehold.core.EtatOccurrence
+import org.myhousehold.core.ModeDeRappel
 import org.myhousehold.core.Rappel
 import org.myhousehold.core.RappelPrevu
 import org.myhousehold.core.SorteDeTache
@@ -70,6 +71,7 @@ class Rappels(
                 preferences.rappelsActifs.map { },
                 preferences.rappels.map { },
                 preferences.heureSansHeure.map { },
+                preferences.modesDeRappel.map { },
                 base.occurrences().fluxSurLaPeriode(
                     aujourdHui.minus(DatePeriod(days = 1)).toString(),
                     aujourdHui.plus(DatePeriod(days = JOURS_D_AVANCE)).toString(),
@@ -141,7 +143,7 @@ class Rappels(
             if (occurrence.assigneId != null && occurrence.assigneId != moi) return@mapNotNull null
             CibleDeRappel(
                 occurrence.id, tache.id, tache.titre, jour, tache.heure,
-                sansAvance = tache.sorte == SorteDeTache.RECURRENTE,
+                mode = preferences.modesDeRappel.value[tache.sorte] ?: ModeDeRappel.parDefaut(tache.sorte),
             )
         }
     }

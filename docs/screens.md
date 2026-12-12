@@ -456,8 +456,11 @@ foyer qui désigne un mauvais élève crée des conflits au lieu d'en résoudre.
   à ce téléphone, rien ne part au serveur. Coupés par défaut. Autant de rappels qu'on
   veut, chacun « tant avant » l'échéance (1 minute à 30 jours : 4 jours avant, puis
   2 h avant…). Ils visent mes tâches et celles ouvertes à tous, tant qu'elles ne sont
-  pas faites. Les tâches récurrentes ne préviennent pas en avance : un seul rappel,
-  à leur heure. Une tâche sans heure se compte depuis une heure réglable (9 h par
+  pas faites. Chaque type de tâche (récurrentes, ponctuelles, longues) choisit sa
+  façon de prévenir : « En avance » (tous les rappels réglés), « À l'heure » (un
+  seul, au moment de la tâche) ou « Aucun ». Par défaut, les récurrentes ne sonnent
+  pas : la vaisselle de tous les jours n'a pas à dire « demain », « après-demain »…
+  Une tâche sans heure se compte depuis une heure réglable (9 h par
   défaut). La notification ouvre la tâche ; son bouton « C'est fait » la coche sans
   ouvrir l'app. Une tâche faite ailleurs retire sa notification.
 - **Tâches à venir sur l'accueil** : Non, 3, 7, 14 ou 30 jours (maquette

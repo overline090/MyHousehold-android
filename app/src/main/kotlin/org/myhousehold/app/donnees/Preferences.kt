@@ -5,7 +5,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.datetime.LocalTime
+import org.myhousehold.core.ModeDeRappel
 import org.myhousehold.core.Rappel
+import org.myhousehold.core.SorteDeTache
 
 /** Thème de l'app. Automatique suit le réglage du téléphone : c'est le défaut. */
 enum class Apparence { AUTOMATIQUE, CLAIR, SOMBRE }
@@ -61,6 +63,21 @@ class PreferencesApp(contexte: Context) {
         val propre = Rappel.lire(Rappel.ecrire(liste))
         stockage.edit().putString(CLE_RAPPELS, Rappel.ecrire(propre)).apply()
         _rappels.value = propre
+    }
+
+    private val _modesDeRappel = MutableStateFlow(
+        TYPES_RAPPELES.associateWith { sorte ->
+            stockage.getString(CLE_MODE_RAPPEL + sorte.name, null)
+                ?.let { runCatching { ModeDeRappel.valueOf(it) }.getOrNull() }
+                ?: ModeDeRappel.parDefaut(sorte)
+        },
+    )
+    /** Par type de tâche : en avance, à l'heure, ou aucun rappel. */
+    val modesDeRappel: StateFlow<Map<SorteDeTache, ModeDeRappel>> = _modesDeRappel.asStateFlow()
+
+    fun choisirModeDeRappel(sorte: SorteDeTache, mode: ModeDeRappel) {
+        stockage.edit().putString(CLE_MODE_RAPPEL + sorte.name, mode.name).apply()
+        _modesDeRappel.value = _modesDeRappel.value + (sorte to mode)
     }
 
     fun choisirHeureSansHeure(heure: LocalTime) {
@@ -134,6 +151,10 @@ class PreferencesApp(contexte: Context) {
         const val CLE_RAPPELS_ACTIFS = "rappels_actifs"
         const val CLE_RAPPELS = "rappels"
         const val CLE_HEURE_SANS_HEURE = "rappels_heure_sans_heure"
+        const val CLE_MODE_RAPPEL = "rappels_mode_"
+
+        /** Les tâches de fond n'ont pas d'échéance à rappeler. */
+        val TYPES_RAPPELES = listOf(SorteDeTache.RECURRENTE, SorteDeTache.PONCTUELLE, SorteDeTache.LONGUE)
         const val CLE_RAPPELS_TRAITES = "rappels_traites_jusqua"
         const val CLE_JOURS_A_VENIR = "accueil_jours_a_venir"
         const val CLE_RECURRENTES_ACCUEIL = "accueil_recurrentes"

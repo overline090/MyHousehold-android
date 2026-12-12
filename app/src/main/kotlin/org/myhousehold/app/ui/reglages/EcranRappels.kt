@@ -74,7 +74,11 @@ import org.myhousehold.app.ui.commun.ChampHeure
 import org.myhousehold.app.ui.commun.TitreDeSection
 import org.myhousehold.app.ui.commun.enClair
 import org.myhousehold.app.ui.commun.enClairCourt
+import org.myhousehold.app.donnees.PreferencesApp
+import org.myhousehold.app.ui.theme.ChoixSegmente
+import org.myhousehold.core.ModeDeRappel
 import org.myhousehold.core.Rappel
+import org.myhousehold.core.SorteDeTache
 import org.myhousehold.core.enClair
 
 /**
@@ -89,6 +93,7 @@ fun EcranRappels(onFerme: () -> Unit, modifier: Modifier = Modifier) {
     val actifs by preferences.rappelsActifs.collectAsStateWithLifecycle()
     val rappels by preferences.rappels.collectAsStateWithLifecycle()
     val heureSansHeure by preferences.heureSansHeure.collectAsStateWithLifecycle()
+    val modes by preferences.modesDeRappel.collectAsStateWithLifecycle()
     var ajoutOuvert by rememberSaveable { mutableStateOf(false) }
 
     // Android peut couper les notifications depuis ses propres réglages :
@@ -106,7 +111,7 @@ fun EcranRappels(onFerme: () -> Unit, modifier: Modifier = Modifier) {
 
     val demande = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { activer() }
 
-    val prochain by produceState<String?>(null, actifs, rappels, heureSansHeure) {
+    val prochain by produceState<String?>(null, actifs, rappels, heureSansHeure, modes) {
         value = contexte.conteneur.rappels.prochain()?.let { p ->
             val quand = p.quand.toLocalDateTime(TimeZone.currentSystemDefault())
             "« ${p.cible.titre} » : ${quand.date.enClairCourt()} à ${quand.time.enClair()}, ${p.rappel?.enClair() ?: "à son heure"}."
@@ -201,8 +206,34 @@ fun EcranRappels(onFerme: () -> Unit, modifier: Modifier = Modifier) {
             OutlinedButton(onClick = { ajoutOuvert = true }, modifier = Modifier.fillMaxWidth()) {
                 Text("+ Ajouter un rappel")
             }
+
+            // Chaque type de tâche choisit sa façon de prévenir : la vaisselle
+            // de tous les jours n'a pas à dire « demain », « après-demain »…
+            TitreDeSection("Par type de tâche")
+            PreferencesApp.TYPES_RAPPELES.forEach { sorte ->
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        when (sorte) {
+                            SorteDeTache.RECURRENTE -> "Tâches récurrentes"
+                            SorteDeTache.PONCTUELLE -> "Tâches ponctuelles"
+                            SorteDeTache.LONGUE -> "Tâches longues"
+                            SorteDeTache.DE_FOND -> "Tâches de fond"
+                        },
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    ChoixSegmente(
+                        options = listOf(
+                            ModeDeRappel.EN_AVANCE to "En avance",
+                            ModeDeRappel.A_L_HEURE to "À l’heure",
+                            ModeDeRappel.AUCUN to "Aucun",
+                        ),
+                        choisi = modes[sorte] ?: ModeDeRappel.parDefaut(sorte),
+                        onChoix = { preferences.choisirModeDeRappel(sorte, it) },
+                    )
+                }
+            }
             Text(
-                "Les tâches récurrentes ne préviennent pas en avance : un seul rappel, à leur heure.",
+                "« En avance » : tous les rappels ci-dessus. « À l’heure » : un seul, au moment de la tâche.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

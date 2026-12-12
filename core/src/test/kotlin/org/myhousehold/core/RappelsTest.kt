@@ -94,9 +94,9 @@ class RappelsTest {
     }
 
     @Test
-    fun `une tache recurrente ne previent pas en avance, elle sonne a son heure`() {
-        val poubelles = cible("poubelles", LocalDate(2026, 11, 5), LocalTime(19, 0)).copy(sansAvance = true)
-        val vaisselle = cible("vaisselle", LocalDate(2026, 11, 5), null).copy(sansAvance = true)
+    fun `a l'heure, un seul rappel au moment de la tache`() {
+        val poubelles = cible("poubelles", LocalDate(2026, 11, 5), LocalTime(19, 0)).copy(mode = ModeDeRappel.A_L_HEURE)
+        val vaisselle = cible("vaisselle", LocalDate(2026, 11, 5), null).copy(mode = ModeDeRappel.A_L_HEURE)
         val prevus = rappelsPrevus(
             listOf(poubelles, vaisselle),
             listOf(Rappel(4 * 1440), Rappel(120)),
@@ -107,9 +107,28 @@ class RappelsTest {
     }
 
     @Test
-    fun `sans aucun rappel regle, une recurrente ne sonne pas`() {
+    fun `aucun rappel pour un type coupe, les autres sonnent`() {
         val prevus = rappelsPrevus(
-            listOf(cible("poubelles", LocalDate(2026, 11, 5), LocalTime(19, 0)).copy(sansAvance = true)),
+            listOf(
+                cible("vaisselle", LocalDate(2026, 11, 5), LocalTime(19, 0)).copy(mode = ModeDeRappel.AUCUN),
+                cible("impots", LocalDate(2026, 11, 5), LocalTime(19, 0)),
+            ),
+            listOf(Rappel(1440)), neufHeures, zone, apres = a(2026, 11, 1, 0),
+        )
+        assertEquals(listOf("impots"), prevus.map { it.cible.occurrenceId })
+    }
+
+    @Test
+    fun `par defaut, les recurrentes ne sonnent pas, les autres previennent en avance`() {
+        assertEquals(ModeDeRappel.AUCUN, ModeDeRappel.parDefaut(SorteDeTache.RECURRENTE))
+        assertEquals(ModeDeRappel.EN_AVANCE, ModeDeRappel.parDefaut(SorteDeTache.PONCTUELLE))
+        assertEquals(ModeDeRappel.EN_AVANCE, ModeDeRappel.parDefaut(SorteDeTache.LONGUE))
+    }
+
+    @Test
+    fun `sans aucun rappel regle, rien ne sonne`() {
+        val prevus = rappelsPrevus(
+            listOf(cible("poubelles", LocalDate(2026, 11, 5), LocalTime(19, 0)).copy(mode = ModeDeRappel.A_L_HEURE)),
             emptyList(), neufHeures, zone, apres = a(2026, 11, 1, 0),
         )
         assertEquals(emptyList(), prevus)
